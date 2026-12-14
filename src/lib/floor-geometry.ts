@@ -97,9 +97,9 @@ export function findFreeSpot(
 ): Point | null {
   // The centre of a rotated table can sit closer to a wall on one axis than its length.
   const reach = table.shape === "round" ? table.width / 2 : Math.hypot(table.width, table.height) / 2;
-  const upright = table.rotation % 180 === 0;
-  const halfWidth = table.shape === "round" || upright ? table.width / 2 : reach;
-  const halfHeight = table.shape === "round" || upright ? table.height / 2 : reach;
+  const quarterTurns = table.rotation % 90 === 0 ? Math.abs(table.rotation / 90) % 2 : null;
+  const halfWidth = quarterTurns === null ? reach : (quarterTurns === 0 ? table.width : table.height) / 2;
+  const halfHeight = quarterTurns === null ? reach : (quarterTurns === 0 ? table.height : table.width) / 2;
 
   for (const [gap, wall] of [
     [COMFORT_GAP, 30],

@@ -90,7 +90,14 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
 
   function addTable(preset: (typeof PRESETS)[number]) {
     const shape = { shape: preset.shape, width: preset.width, height: preset.height, rotation: 0 };
-    const spot = findFreeSpot(zoneTables, shape);
+    // A long table that doesn't fit lengthwise may still fit turned a quarter.
+    const turnable = preset.shape !== "round" && preset.width !== preset.height;
+    let rotation = 0;
+    let spot = findFreeSpot(zoneTables, shape);
+    if (!spot && turnable) {
+      rotation = 90;
+      spot = findFreeSpot(zoneTables, { ...shape, rotation });
+    }
     if (!spot) {
       setError(`There's no free space left in the ${zone} zone. Move or remove a table first.`);
       return;
@@ -105,7 +112,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
       pos_y: spot.y,
       width: preset.width,
       height: preset.height,
-      rotation: 0,
+      rotation,
       shape: preset.shape,
       zone,
       is_active: true,

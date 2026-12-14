@@ -112,6 +112,17 @@ describe("findFreeSpot", () => {
     }
   });
 
+  it("lets a long table stand against a side wall when turned a quarter", () => {
+    const long = { width: 210, height: 90, shape: "rectangle" as const };
+    // One wide block leaves only a 150-unit strip down the left wall.
+    const block: Footprint[] = [{ ...long, width: 820, height: 640, rotation: 0, pos_x: 580, pos_y: 350 }];
+    expect(findFreeSpot(block, { ...long, rotation: 0 })).toBeNull();
+    const spot = findFreeSpot(block, { ...long, rotation: 90 })!;
+    expect(spot).not.toBeNull();
+    expect(spot.x).toBeLessThan(170);
+    expect(tablesOverlap({ ...long, rotation: 90, pos_x: spot.x, pos_y: spot.y }, block[0], MINIMUM_GAP)).toBe(false);
+  });
+
   it("reports a full room instead of stacking tables", () => {
     const wall = [rectangle(500, 350, 1000, 700)];
     expect(findFreeSpot(wall, preset)).toBeNull();
