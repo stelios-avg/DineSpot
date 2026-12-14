@@ -124,8 +124,9 @@ export function SearchFilters({ state, today }: { state: SearchState; today: str
         <div className={cn(fieldClass, "justify-between")}>
           <span className="flex items-center gap-2">
             <Users className="size-4 shrink-0 text-slate-400" />
-            <span aria-live="polite">
-              {state.party} {state.party === 1 ? "guest" : "guests"}
+            <span aria-live="polite" className="whitespace-nowrap">
+              {state.party}
+              <span className="max-sm:sr-only"> {state.party === 1 ? "guest" : "guests"}</span>
             </span>
           </span>
           <span className="flex items-center gap-1">

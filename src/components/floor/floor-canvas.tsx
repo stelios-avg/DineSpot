@@ -89,7 +89,7 @@ export type FloorCanvasProps = {
  * Smallest drawing scale, in CSS pixels per floor unit. On screens too narrow for it the map
  * scrolls sideways instead of shrinking tables below a comfortable tap size.
  */
-const MIN_SCALE = 0.62;
+const MIN_SCALE = 0.7;
 
 export function FloorCanvas({
   tables,
@@ -119,7 +119,7 @@ export function FloorCanvas({
   }, [minWidth]);
 
   return (
-    <div>
+    <div className="min-w-0">
       <div ref={scrollerRef} className="overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-slate-200">
         <svg
           viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}

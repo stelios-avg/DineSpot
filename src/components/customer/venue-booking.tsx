@@ -167,7 +167,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <CalendarDays className="size-3.5" /> Date
             </p>
-            <div className="flex gap-2">
+            <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5">
               {dateChoices.map((choice) => (
                 <button
                   key={choice}
@@ -175,7 +175,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
                   aria-pressed={date === choice}
                   onClick={() => setDate(choice)}
                   className={cn(
-                    "h-11 flex-1 rounded-xl px-2 text-sm font-medium ring-1 ring-inset transition-colors",
+                    "h-11 flex-1 shrink-0 rounded-xl px-2.5 text-sm font-medium whitespace-nowrap ring-1 ring-inset transition-colors",
                     date === choice
                       ? "bg-slate-900 text-white ring-slate-900"
                       : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50",
@@ -186,7 +186,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
               ))}
               <label
                 className={cn(
-                  "relative flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium ring-1 ring-inset focus-within:ring-2 focus-within:ring-brand-600",
+                  "relative flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium whitespace-nowrap ring-1 ring-inset focus-within:ring-2 focus-within:ring-brand-600",
                   dateChoices.includes(date)
                     ? "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50"
                     : "bg-slate-900 text-white ring-slate-900",
@@ -248,7 +248,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
                 aria-label="Fewer guests"
                 disabled={party <= 1}
                 onClick={() => setParty((value) => value - 1)}
-                className="flex size-8 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
+                className="flex size-9 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
               >
                 <Minus className="size-4" />
               </button>
@@ -260,7 +260,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
                 aria-label="More guests"
                 disabled={party >= 20}
                 onClick={() => setParty((value) => value + 1)}
-                className="flex size-8 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
+                className="flex size-9 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40"
               >
                 <Plus className="size-4" />
               </button>
