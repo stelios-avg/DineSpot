@@ -14,7 +14,9 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript > src/lib/supabase/database.types.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "test:api": "vitest run tests/api",
+    "test:stripe": "vitest run tests/stripe"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "8.0.0",
