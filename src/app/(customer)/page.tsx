@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { Suspense } from "react";
 import Link from "next/link";
 import { MapPin, SearchX } from "lucide-react";
@@ -49,6 +50,8 @@ function AvailabilityBadge({ venue }: { venue: VenueSearchResult }) {
 
 async function Results({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = await searchParams;
+  // Availability depends on the current time, so this is always rendered per request.
+  await io();
   const now = new Date();
   const state = parseSearch(params, now);
   const today = dateInTz(now, DEFAULT_TIMEZONE);

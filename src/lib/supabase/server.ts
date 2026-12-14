@@ -1,11 +1,15 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 
 /** Supabase client bound to the signed-in user's session cookies. RLS applies. */
 export async function createClient() {
   const cookieStore = await cookies();
+  // Session checks compare token expiry with the clock, so nothing past this point may be
+  // prerendered or reused from a prefetch.
+  await io();
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
