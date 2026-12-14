@@ -109,3 +109,23 @@ export function isValidIsoDate(value: unknown): value is string {
 export function isValidTime(value: unknown): value is string {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
+
+/** The UTC instant of a wall-clock date and time in the given time zone. */
+export function zonedTimeToUtc(isoDate: string, time: string, timeZone: string): Date {
+  const wallClock = Date.parse(`${isoDate}T${time}:00Z`);
+  let guess = wallClock;
+  // Two passes settle the offset even across a daylight-saving change.
+  for (let i = 0; i < 2; i += 1) {
+    const shown = Date.parse(`${dateInTz(new Date(guess), timeZone)}T${timeInTz(new Date(guess), timeZone)}:00Z`);
+    guess += wallClock - shown;
+  }
+  return new Date(guess);
+}
+
+/** [start, end) of a calendar day in the given time zone, as ISO strings. */
+export function zonedDayRange(isoDate: string, timeZone: string): { from: string; to: string } {
+  return {
+    from: zonedTimeToUtc(isoDate, "00:00", timeZone).toISOString(),
+    to: zonedTimeToUtc(addDays(isoDate, 1), "00:00", timeZone).toISOString(),
+  };
+}

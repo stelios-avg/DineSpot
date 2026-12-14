@@ -54,7 +54,7 @@ export async function fetchBoardReservations(
   return [...byId.values()].sort((a, b) => a.reservation_time.localeCompare(b.reservation_time));
 }
 
-/** Bills that are open, or were settled for one of the given reservations. */
+/** Every bill attempt for the given reservations, including failed card attempts. */
 export async function fetchTransactionsForReservations(
   client: Client,
   venueId: string,
@@ -66,7 +66,7 @@ export async function fetchTransactionsForReservations(
     .select("*")
     .eq("venue_id", venueId)
     .in("reservation_id", reservationIds)
-    .in("status", ["requested", "processing", "paid"]);
+    .in("status", ["requested", "processing", "paid", "failed"]);
   if (error) throw error;
   return data;
 }
