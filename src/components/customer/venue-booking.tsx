@@ -184,18 +184,34 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
                   {formatDateLabel(choice, today)}
                 </button>
               ))}
-              <input
-                type="date"
-                aria-label="Another date"
-                value={date}
-                min={today}
-                max={addDays(today, 90)}
-                onChange={(event) => event.target.value && setDate(event.target.value)}
+              <label
                 className={cn(
-                  "h-11 w-12 rounded-xl bg-white px-2 text-sm ring-1 ring-slate-200 ring-inset sm:w-36",
-                  !dateChoices.includes(date) && "ring-2 ring-slate-900",
+                  "relative flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium ring-1 ring-inset focus-within:ring-2 focus-within:ring-brand-600",
+                  dateChoices.includes(date)
+                    ? "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50"
+                    : "bg-slate-900 text-white ring-slate-900",
                 )}
-              />
+              >
+                <CalendarDays className="size-4" />
+                {dateChoices.includes(date) ? "Other" : formatDateLabel(date, today)}
+                {/* The native picker, stretched invisibly over the whole button. */}
+                <input
+                  type="date"
+                  aria-label="Another date"
+                  value={date}
+                  min={today}
+                  max={addDays(today, 90)}
+                  onChange={(event) => event.target.value && setDate(event.target.value)}
+                  onClick={(event) => {
+                    try {
+                      event.currentTarget.showPicker();
+                    } catch {
+                      // Older browsers open the picker on focus instead.
+                    }
+                  }}
+                  className="absolute inset-0 size-full cursor-pointer opacity-0"
+                />
+              </label>
             </div>
           </div>
 

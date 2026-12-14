@@ -44,22 +44,35 @@ export function SearchFilters({ state, today }: { state: SearchState; today: str
   return (
     <div className={cn("space-y-3 transition-opacity", pending && "opacity-70")} aria-busy={pending}>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
-        <label className={cn(fieldClass, "col-span-2 lg:col-span-1")}>
+        <form
+          role="search"
+          className={cn(fieldClass, "col-span-2 pr-1.5 lg:col-span-1")}
+          onSubmit={(event) => {
+            event.preventDefault();
+            update({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+          }}
+        >
           <Search className="size-4 shrink-0 text-slate-400" />
-          <span className="sr-only">Search venues</span>
           <input
             type="search"
+            name="q"
+            key={state.q}
             defaultValue={state.q}
+            aria-label="Search venues"
+            enterKeyHint="search"
             placeholder="Restaurant or cuisine"
-            className="w-full bg-transparent outline-none placeholder:text-slate-400"
-            onKeyDown={(event) => {
-              if (event.key === "Enter") update({ q: event.currentTarget.value.trim() });
-            }}
+            className="w-full min-w-0 bg-transparent outline-none placeholder:text-slate-400"
             onBlur={(event) => {
               if (event.currentTarget.value.trim() !== state.q) update({ q: event.currentTarget.value.trim() });
             }}
           />
-        </label>
+          <button
+            type="submit"
+            className="h-9 shrink-0 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-700"
+          >
+            Search
+          </button>
+        </form>
 
         <label className={fieldClass}>
           <MapPin className="size-4 shrink-0 text-slate-400" />
@@ -121,18 +134,18 @@ export function SearchFilters({ state, today }: { state: SearchState; today: str
               aria-label="Fewer guests"
               disabled={state.party <= 1}
               onClick={() => update({ party: state.party - 1 })}
-              className="flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+              className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
             >
-              <Minus className="size-3.5" />
+              <Minus className="size-4" />
             </button>
             <button
               type="button"
               aria-label="More guests"
               disabled={state.party >= 20}
               onClick={() => update({ party: state.party + 1 })}
-              className="flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+              className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40"
             >
-              <Plus className="size-3.5" />
+              <Plus className="size-4" />
             </button>
           </span>
         </div>
