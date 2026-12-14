@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
+import { supabase } from "@/lib/supabase";
+import { theme } from "@/lib/theme";
+
+type Availability = { table_id: string; status: TableStatus };
+
+export default function VenueScreen() {
+  const params = useLocalSearchParams<{ id: string; date: string; time: string; party: string; name?: string }>();
+  const router = useRouter();
+  const party = Number(params.party ?? 2);
+  const [tables, setTables] = useState<FloorTable[]>([]);
+  const [availability, setAvailability] = useState<Record<string, TableStatus>>({});
+  const [zone, setZone] = useState<"indoor" | "outdoor">("indoor");
+  const [selected, setSelected] = useState<FloorTable | null>(null);
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [venueName, setVenueName] = useState(params.name ?? "Venue");
+
+  const load = useCallback(async () => {
+    const [venue, floor, open] = await Promise.all([
+      supabase.from("venues").select("name").eq("id", params.id).maybeSingle(),
+      supabase.from("floor_tables").select("*").eq("venue_id", params.id).eq("is_active", true),
+      supabase.rpc("get_table_availability", {
+        p_venue_id: params.id,
+        p_date: params.date,
+        p_time: `${params.time}:00`,
+      }),
+    ]);
+    if (venue.data?.name) setVenueName(venue.data.name);
+    if (floor.error) setError(floor.error.message);
+    setTables((floor.data as FloorTable[]) ?? []);
+    const map: Record<string, TableStatus> = {};
+    for (const row of (open.data as Availability[] | null) ?? []) map[row.table_id] = row.status;
+    setAvailability(map);
+  }, [params.id, params.date, params.time]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const shown = tables.filter((table) => table.zone === zone);
+
+  function statusOf(table: FloorTable): TableStatus | "muted" {
+    const status = availability[table.id] ?? "available";
+    if (status === "available" && table.capacity < party) return "muted";
+    return status;
+  }
+
+  async function book() {
+    if (!selected) return;
+    setPending(true);
+    setError(null);
+    const { data, error: bookError } = await supabase.rpc("book_table", {
+      p_table_id: selected.id,
+      p_date: params.date,
+      p_time: `${params.time}:00`,
+      p_party_size: party,
+      p_notes: notes.trim() || null,
+    });
+    setPending(false);
+    if (bookError) {
+      setError(bookError.message);
+      return;
+    }
+    const id = (data as { id?: string } | null)?.id;
+    if (id) router.replace(`/booking/${id}`);
+  }
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <Text style={{ fontSize: 26, fontWeight: "800", color: theme.ink }}>{venueName}</Text>
+      <Text style={{ color: theme.muted }}>
+        {params.date} · {params.time} · {party} guests
+      </Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {(["indoor", "outdoor"] as const).map((item) => (
+          <Pressable
+            key={item}
+            onPress={() => {
+              setZone(item);
+              setSelected(null);
+            }}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: 999,
+              backgroundColor: zone === item ? theme.ink : "white",
+              borderWidth: 1,
+              borderColor: zone === item ? theme.ink : theme.line,
+            }}
+          >
+            <Text style={{ color: zone === item ? "white" : theme.ink, fontWeight: "700", textTransform: "capitalize" }}>
+              {item}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Legend color="#059669" label="Free" />
+        <Legend color="#d97706" label="Reserved" />
+        <Legend color="#e11d48" label="Occupied" />
+      </View>
+      <FloorPlan
+        tables={shown}
+        statusOf={statusOf}
+        party={party}
+        selectedId={selected?.id ?? null}
+        onSelect={setSelected}
+      />
+      {selected ? (
+        <View style={{ backgroundColor: "white", borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: theme.line }}>
+          <Text style={{ fontSize: 18, fontWeight: "800", color: theme.ink }}>
+            Table {selected.table_number} · seats {selected.capacity}
+          </Text>
+          <TextInput
+            placeholder="Note for the restaurant (optional)"
+            placeholderTextColor={theme.muted}
+            value={notes}
+            onChangeText={setNotes}
+            style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 12, color: theme.ink }}
+          />
+          {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
+          <Pressable onPress={() => void book()} disabled={pending} style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}>
+            <Text style={{ color: "white", fontWeight: "700" }}>{pending ? "Booking…" : "Book this table"}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Text style={{ color: theme.muted }}>Tap a green table to book it.</Text>
+      )}
+    </ScrollView>
+  );
+}
+
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />
+      <Text style={{ color: theme.muted }}>{label}</Text>
+    </View>
+  );
+}
