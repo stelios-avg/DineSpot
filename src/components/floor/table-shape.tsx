@@ -70,7 +70,7 @@ export function TableShape({
 }) {
   const colors = STATUS_PALETTE[status];
   const { width, height, shape } = table;
-  const fontSize = Math.max(15, Math.min(24, Math.min(width, height) * 0.26));
+  const fontSize = Math.max(18, Math.min(26, Math.min(width, height) * 0.28));
 
   return (
     <g>
@@ -138,10 +138,10 @@ export function TableShape({
       <text
         textAnchor="middle"
         y={caption ? fontSize * 0.75 : fontSize * 0.95}
-        fontSize={Math.max(11, fontSize * 0.55)}
-        fontWeight={500}
+        fontSize={Math.max(13, fontSize * 0.58)}
+        fontWeight={600}
         fill={colors.text}
-        opacity={0.75}
+        opacity={0.8}
         style={{ pointerEvents: "none" }}
       >
         {caption ?? `${table.capacity} seats`}

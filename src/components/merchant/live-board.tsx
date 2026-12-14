@@ -139,13 +139,13 @@ export function LiveBoard({
     if (state.status === "occupied") {
       if (state.bill?.status === "requested") return "Bill sent";
       if (state.bill?.status === "processing") return "Paying…";
-      return guestLabel(state.reservation).split(" ")[0];
+      return guestLabel(state.reservation).split(" ")[0].slice(0, 10);
     }
     if (state.status === "reserved") {
       const time = timeInTz(state.reservation.reservation_time, venue.timezone);
-      return state.late ? `Late · ${time}` : `${time} · ${state.reservation.party_size}p`;
+      return state.late ? `Late ${time}` : `${time} · ${state.reservation.party_size}p`;
     }
-    return state.next ? `Free till ${timeInTz(state.next.reservation_time, venue.timezone)}` : null;
+    return state.next ? `till ${timeInTz(state.next.reservation_time, venue.timezone)}` : null;
   }
 
   function openTable(tableId: string) {

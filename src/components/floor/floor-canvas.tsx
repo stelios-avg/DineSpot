@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useMemo, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { MoveHorizontal } from "lucide-react";
 import type { FloorTable, TableZone } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { STATUS_PALETTE, TableShape, type TableVisualStatus } from "./table-shape";
@@ -84,6 +85,12 @@ export type FloorCanvasProps = {
   className?: string;
 };
 
+/**
+ * Smallest drawing scale, in CSS pixels per floor unit. On screens too narrow for it the map
+ * scrolls sideways instead of shrinking tables below a comfortable tap size.
+ */
+const MIN_SCALE = 0.62;
+
 export function FloorCanvas({
   tables,
   zone,
@@ -99,72 +106,92 @@ export function FloorCanvas({
   const patternId = useId();
   const zoneTables = useMemo(() => tables.filter((table) => table.zone === zone), [tables, zone]);
   const box = useMemo(() => viewBoxFor(zoneTables, fit), [zoneTables, fit]);
+  const minWidth = Math.round(box.width * MIN_SCALE);
+
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const observer = new ResizeObserver(() => setScrolls(scroller.scrollWidth > scroller.clientWidth + 1));
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [minWidth]);
 
   return (
-    <svg
-      viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
-      className={cn("block w-full rounded-2xl ring-1 ring-slate-200", className)}
-      style={{ aspectRatio: `${box.width} / ${box.height}` }}
-      role="group"
-      aria-label={`${zone === "indoor" ? "Indoor" : "Outdoor"} floor plan`}
-    >
-      <FloorBackdrop zone={zone} patternId={patternId} x={box.x} y={box.y} width={box.width} height={box.height} />
-      {zoneTables.map((table) => {
-        const status = statusFor(table);
-        const disabled = isDisabled?.(table) ?? false;
-        const interactive = Boolean(onSelect) && !disabled;
-        const label = `Table ${table.table_number}, ${table.capacity} seats, ${
-          describe?.(table) ?? STATUS_PALETTE[status].label.toLowerCase()
-        }`;
-        return (
-          <g
-            key={table.id}
-            transform={`translate(${table.pos_x} ${table.pos_y})`}
-            role={onSelect ? "button" : "img"}
-            aria-label={label}
-            aria-disabled={onSelect ? disabled : undefined}
-            aria-pressed={onSelect ? selectedId === table.id : undefined}
-            tabIndex={interactive ? 0 : undefined}
-            onClick={interactive ? () => onSelect?.(table) : undefined}
-            onKeyDown={
-              interactive
-                ? (event: KeyboardEvent<SVGGElement>) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onSelect?.(table);
-                    }
-                  }
-                : undefined
-            }
-            className={cn(
-              "outline-none transition-opacity",
-              interactive && "cursor-pointer hover:opacity-85 focus-visible:opacity-85",
-              disabled && onSelect && "cursor-not-allowed",
-            )}
-            data-table-number={table.table_number}
-            data-status={status}
-          >
-            <TableShape
-              table={table}
-              status={status}
-              selected={selectedId === table.id}
-              caption={captionFor?.(table)}
-            />
-          </g>
-        );
-      })}
-      {zoneTables.length === 0 && (
-        <text
-          x={box.x + box.width / 2}
-          y={box.y + box.height / 2}
-          textAnchor="middle"
-          fontSize={22}
-          fill="#94a3b8"
+    <div>
+      <div ref={scrollerRef} className="overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-slate-200">
+        <svg
+          viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+          className={cn("block w-full", className)}
+          style={{ aspectRatio: `${box.width} / ${box.height}`, minWidth }}
+          role="group"
+          aria-label={`${zone === "indoor" ? "Indoor" : "Outdoor"} floor plan`}
         >
-          No tables in this area
-        </text>
+          <FloorBackdrop zone={zone} patternId={patternId} x={box.x} y={box.y} width={box.width} height={box.height} />
+          {zoneTables.map((table) => {
+            const status = statusFor(table);
+            const disabled = isDisabled?.(table) ?? false;
+            const interactive = Boolean(onSelect) && !disabled;
+            const label = `Table ${table.table_number}, ${table.capacity} seats, ${
+              describe?.(table) ?? STATUS_PALETTE[status].label.toLowerCase()
+            }`;
+            return (
+              <g
+                key={table.id}
+                transform={`translate(${table.pos_x} ${table.pos_y})`}
+                role={onSelect ? "button" : "img"}
+                aria-label={label}
+                aria-disabled={onSelect ? disabled : undefined}
+                aria-pressed={onSelect ? selectedId === table.id : undefined}
+                tabIndex={interactive ? 0 : undefined}
+                onClick={interactive ? () => onSelect?.(table) : undefined}
+                onKeyDown={
+                  interactive
+                    ? (event: KeyboardEvent<SVGGElement>) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onSelect?.(table);
+                        }
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "outline-none transition-opacity",
+                  interactive && "cursor-pointer hover:opacity-85 focus-visible:opacity-85",
+                  disabled && onSelect && "cursor-not-allowed",
+                )}
+                data-table-number={table.table_number}
+                data-status={status}
+              >
+                <TableShape
+                  table={table}
+                  status={status}
+                  selected={selectedId === table.id}
+                  caption={captionFor?.(table)}
+                />
+              </g>
+            );
+          })}
+          {zoneTables.length === 0 && (
+            <text
+              x={box.x + box.width / 2}
+              y={box.y + box.height / 2}
+              textAnchor="middle"
+              fontSize={22}
+              fill="#94a3b8"
+            >
+              No tables in this area
+            </text>
+          )}
+        </svg>
+      </div>
+      {scrolls && (
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-slate-500">
+          <MoveHorizontal className="size-3.5" /> Swipe the map sideways to see every table
+        </p>
       )}
-    </svg>
+    </div>
   );
 }
 
