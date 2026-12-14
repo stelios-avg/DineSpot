@@ -3,7 +3,7 @@ export const DEMO_PASSWORD = "DineSpot-demo-1";
 
 export const DEMO_ACCOUNTS = [
   { label: "Guest", description: "Maria — books tables and pays in-app", email: "maria@demo.dinespot.app" },
-  { label: "Venue", description: "Meze House — floor plan, live board, checkout", email: "owner@demo.dinespot.app" },
+  { label: "Venue", description: "Ammos Seaside Kitchen — floor plan, live floor, checkout", email: "owner@demo.dinespot.app" },
   { label: "Platform owner", description: "GMV, commission and anomaly flags", email: "admin@demo.dinespot.app" },
 ] as const;
 
