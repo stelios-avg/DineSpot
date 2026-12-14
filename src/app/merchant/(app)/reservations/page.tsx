@@ -110,7 +110,7 @@ async function DayList({ searchParams }: Pick<PageProps<"/merchant/reservations"
                         {formatMoney(paid.bill_amount)}
                       </span>
                     )}
-                    <ReservationStatusBadge status={reservation.status} />
+                    <ReservationStatusBadge status={reservation.status} disputed={reservation.customer_verified_visit === true} />
                   </div>
                 </li>
               );

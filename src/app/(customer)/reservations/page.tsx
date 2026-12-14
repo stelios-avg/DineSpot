@@ -30,7 +30,7 @@ function ReservationRow({ reservation }: { reservation: CustomerReservation }) {
             {reservation.table && ` · Table ${reservation.table.table_number}`}
           </p>
         </div>
-        <ReservationStatusBadge status={reservation.status} />
+        <ReservationStatusBadge status={reservation.status} disputed={reservation.customer_verified_visit === true} />
         <ChevronRight className="size-4 shrink-0 text-slate-400" />
       </Link>
     </li>

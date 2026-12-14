@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import { CircleCheck, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/cn";
@@ -29,6 +29,7 @@ export function FeedbackCard({
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState<"attended" | "absent" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<"attended" | "absent" | null>(null);
 
   const venueName = reservation.venue?.name ?? "the venue";
   const when = formatDateTime(reservation.reservation_time, reservation.venue?.timezone ?? DEFAULT_TIMEZONE);
@@ -51,8 +52,44 @@ export function FeedbackCard({
       setError(errorMessage(rpcError));
       return;
     }
-    onAnswered?.();
-    router.refresh();
+    if (onAnswered) {
+      onAnswered();
+      router.refresh();
+      return;
+    }
+    // In a list of prompts, keep the card and acknowledge the answer; the page refreshes
+    // when the guest dismisses it.
+    setAnswer(attended ? "attended" : "absent");
+  }
+
+  if (answer) {
+    const attended = answer === "attended";
+    const title = reportedNoShow
+      ? attended
+        ? "Thanks — we're looking into it"
+        : "Thanks for confirming"
+      : attended
+        ? "Thanks for your feedback"
+        : "Thanks for letting us know";
+    const detail = reportedNoShow
+      ? attended
+        ? `You told us you were at ${venueName}. The no-show report is now disputed and under review, and it no longer counts against you.`
+        : `The missed booking at ${venueName} stays on your record.`
+      : attended
+        ? `You rated ${venueName} ${rating}/5. That also confirms your visit.`
+        : `We've noted that you didn't make it to ${venueName}.`;
+    return (
+      <Card className="flex items-start gap-3 p-5" role="status" data-testid="feedback-thanks">
+        <CircleCheck className="mt-0.5 size-6 shrink-0 text-emerald-600" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+          <p className="mt-0.5 text-sm text-slate-600">{detail}</p>
+          <Button variant="secondary" size="sm" className="mt-3" onClick={() => router.refresh()}>
+            Done
+          </Button>
+        </div>
+      </Card>
+    );
   }
 
   return (

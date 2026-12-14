@@ -149,7 +149,7 @@ export function ReservationDetail({
               {reservation.venue?.address}, {reservation.venue?.city}
             </p>
           </div>
-          <ReservationStatusBadge status={reservation.status} />
+          <ReservationStatusBadge status={reservation.status} disputed={reservation.customer_verified_visit === true} />
         </div>
 
         <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
