@@ -10,6 +10,11 @@ import { ApiError } from "./api-error";
  * one is refused.
  */
 export function assertSameOrigin(request: Request): void {
+  // The phone app sends its session as a bearer token. Browsers cannot attach that on their own,
+  // so it is not a cross-site cookie request.
+  const authorization = request.headers.get("authorization");
+  if (authorization?.toLowerCase().startsWith("bearer ")) return;
+
   const site = request.headers.get("sec-fetch-site");
   if (site === "same-origin" || site === "none") return;
   if (site) throw new ApiError("Cross-origin requests are not allowed.", 403);

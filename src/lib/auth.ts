@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createBearerClient, createClient } from "@/lib/supabase/server";
 import type { UserProfile, UserRole } from "@/lib/types";
 
 /**
@@ -9,8 +10,10 @@ import type { UserProfile, UserRole } from "@/lib/types";
  * Memoised per request.
  */
 export const getSessionUser = cache(async (): Promise<UserProfile | null> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+  const headerList = await headers();
+  const bearer = headerList.get("authorization")?.match(/^Bearer\s+(\S+)/i)?.[1];
+  const supabase = bearer ? createBearerClient(bearer) : await createClient();
+  const { data, error } = await supabase.auth.getClaims(bearer);
   if (error || !data?.claims?.sub) return null;
 
   const { data: profile } = await supabase

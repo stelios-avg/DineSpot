@@ -34,6 +34,10 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(call({}))).toThrow(ApiError);
   });
 
+  it("allows the phone app, which sends a bearer token and no browser origin", () => {
+    expect(() => assertSameOrigin(call({ authorization: "Bearer access-token" }))).not.toThrow();
+  });
+
   it("allows a non-browser client that sends an origin", () => {
     const request = call({ origin: "https://dinespot.example" });
     expect(() => assertSameOrigin(request)).not.toThrow();

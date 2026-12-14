@@ -63,6 +63,21 @@ Sign-up creates guests and venue owners only. A platform owner is promoted by ha
 update public.users set role = 'super_admin' where email = 'you@example.com';
 ```
 
+## Phone app
+
+The guest side is also a phone app in `mobile/` (Expo). Venue staff and the platform owner stay on the website. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
+
+```bash
+cd mobile
+# Point these at your Supabase project and the running Next.js server.
+export EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+export EXPO_PUBLIC_API_URL=http://127.0.0.1:3000
+npx expo start
+```
+
+Install Expo Go from the App Store or Play Store and scan the code it prints. On a phone that is not on the same machine, those addresses have to be reachable from the phone (a tunnel, or a hosted Supabase project). The app signs in with the same accounts as the website. Paying a bill from the phone calls the website's payment API with the signed-in session.
+
 ## Where things live
 
 ```
