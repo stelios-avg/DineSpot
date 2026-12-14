@@ -3,6 +3,7 @@ import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   COMFORT_GAP,
+  MINIMUM_GAP,
   findFreeSpot,
   overlappingTableIds,
   tablesOverlap,
@@ -94,6 +95,21 @@ describe("findFreeSpot", () => {
         { x: 300, y: 450 },
       ]),
     ).toEqual({ x: 300, y: 450 });
+  });
+
+  it("settles for a tight fit in a crowded room before giving up", () => {
+    // A grid of tables 130 units apart leaves 40-unit aisles: too narrow for comfort, wide
+    // enough for nothing else, so the only room left is the strip along the right wall.
+    const crowded: Footprint[] = [];
+    for (let y = 80; y <= 620; y += 130) {
+      for (let x = 80; x <= 800; x += 130) crowded.push(round(x, y));
+    }
+    const small = { width: 70, height: 70, rotation: 0, shape: "round" as const };
+    const spot = findFreeSpot(crowded, small)!;
+    expect(spot).not.toBeNull();
+    for (const other of crowded) {
+      expect(tablesOverlap({ ...small, pos_x: spot.x, pos_y: spot.y }, other, MINIMUM_GAP)).toBe(false);
+    }
   });
 
   it("reports a full room instead of stacking tables", () => {

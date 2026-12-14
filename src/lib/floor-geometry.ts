@@ -82,33 +82,48 @@ export function overlappingTableIds(tables: (Footprint & Pick<FloorTable, "id" |
   return ids;
 }
 
+/** Tightest spacing a new table is ever placed with: chairs back to back. */
+export const MINIMUM_GAP = 14;
+
 /**
- * A position for a new table that keeps a comfortable distance from the others: the first
- * free `preferred` position, otherwise the first free cell scanning the room row by row.
- * Returns null when the room is full.
+ * A position for a new table: the first free `preferred` position, otherwise the first free
+ * cell scanning the room row by row. Tries for a comfortable distance from the other tables
+ * first and settles for a tight fit in a crowded room. Returns null when the room is full.
  */
 export function findFreeSpot(
   others: Footprint[],
   table: Omit<Footprint, "pos_x" | "pos_y">,
   preferred: Point[] = [],
 ): Point | null {
-  const marginX = table.width / 2 + 30;
-  const marginY = table.height / 2 + 30;
-  const fits = ({ x, y }: Point) =>
-    x >= marginX &&
-    x <= CANVAS_WIDTH - marginX &&
-    y >= marginY &&
-    y <= CANVAS_HEIGHT - marginY &&
-    others.every((other) => !tablesOverlap({ ...table, pos_x: x, pos_y: y }, other, COMFORT_GAP));
+  // The centre of a rotated table can sit closer to a wall on one axis than its length.
+  const reach = table.shape === "round" ? table.width / 2 : Math.hypot(table.width, table.height) / 2;
+  const upright = table.rotation % 180 === 0;
+  const halfWidth = table.shape === "round" || upright ? table.width / 2 : reach;
+  const halfHeight = table.shape === "round" || upright ? table.height / 2 : reach;
 
-  for (const point of preferred) {
-    if (fits(point)) return point;
-  }
-  const startX = Math.ceil(marginX / 10) * 10;
-  const startY = Math.ceil(marginY / 10) * 10;
-  for (let y = startY; y <= CANVAS_HEIGHT - marginY; y += 20) {
-    for (let x = startX; x <= CANVAS_WIDTH - marginX; x += 20) {
-      if (fits({ x, y })) return { x, y };
+  for (const [gap, wall] of [
+    [COMFORT_GAP, 30],
+    [24, 24],
+    [MINIMUM_GAP, 20],
+  ]) {
+    const marginX = halfWidth + wall;
+    const marginY = halfHeight + wall;
+    const fits = ({ x, y }: Point) =>
+      x >= marginX &&
+      x <= CANVAS_WIDTH - marginX &&
+      y >= marginY &&
+      y <= CANVAS_HEIGHT - marginY &&
+      others.every((other) => !tablesOverlap({ ...table, pos_x: x, pos_y: y }, other, gap));
+
+    for (const point of preferred) {
+      if (fits(point)) return point;
+    }
+    const startX = Math.ceil(marginX / 10) * 10;
+    const startY = Math.ceil(marginY / 10) * 10;
+    for (let y = startY; y <= CANVAS_HEIGHT - marginY; y += 10) {
+      for (let x = startX; x <= CANVAS_WIDTH - marginX; x += 10) {
+        if (fits({ x, y })) return { x, y };
+      }
     }
   }
   return null;
