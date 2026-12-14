@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReceiptText } from "lucide-react";
@@ -25,7 +26,9 @@ export function BillWatcher({ userId }: { userId: string }) {
 
   if (!bill || pathname === `/reservations/${bill.reservation_id}`) return null;
 
-  return (
+  // Rendered on <body>: the header this component lives in uses backdrop-filter, which would
+  // otherwise become the containing block for fixed positioning.
+  return createPortal(
     <div className="animate-sheet-up fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md sm:bottom-6" role="status">
       <Link
         href={`/reservations/${bill.reservation_id}`}
@@ -40,6 +43,7 @@ export function BillWatcher({ userId }: { userId: string }) {
         </span>
         <span className="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-slate-900">Pay</span>
       </Link>
-    </div>
+    </div>,
+    document.body,
   );
 }
