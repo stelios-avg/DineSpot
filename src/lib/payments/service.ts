@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ApiError, dbError } from "@/lib/api";
+import { ApiError, dbError } from "@/lib/api-error";
 import type { Database } from "@/lib/supabase/database.types";
 import type { Transaction, UserProfile } from "@/lib/types";
 import { appUrl, paymentsMode } from "./config";
@@ -503,70 +503,86 @@ export async function saveBillingMethod(admin: Admin, session: Stripe.Checkout.S
 
 export type BillingRunResult = { venueId: string; outcome: "paid" | "processing" | "failed" | "skipped"; amount: number };
 
-export async function runMonthlyCommissionBilling(periodStart: string, periodEnd: string): Promise<BillingRunResult[]> {
+/** Bills one venue's remaining unpaid cash commission to its saved SEPA mandate or card. */
+export async function billVenueCommission(
+  admin: Admin,
+  venueId: string,
+  periodStart: string,
+  periodEnd: string,
+): Promise<BillingRunResult> {
   const mode = paymentsMode();
+  const { data: invoice, error: invoiceError } = await admin.rpc("create_commission_invoice", {
+    p_venue_id: venueId,
+    p_period_start: periodStart,
+    p_period_end: periodEnd,
+  });
+  // A null row means the balance is below the minimum charge and rolls over.
+  if (invoiceError || !invoice?.id) {
+    if (invoiceError) console.error("Could not open commission invoice", venueId, invoiceError);
+    return { venueId, outcome: "skipped", amount: 0 };
+  }
+
+  const settle = async (paid: boolean, reason?: string): Promise<BillingRunResult> => {
+    const { error } = await admin.rpc("settle_commission_invoice", {
+      p_invoice_id: invoice.id,
+      p_paid: paid,
+      p_reason: reason,
+    });
+    if (error) throw error;
+    return { venueId, outcome: paid ? "paid" : "failed", amount: invoice.amount };
+  };
+
+  const { data: billing } = await admin
+    .from("venue_payment_settings")
+    .select("stripe_customer_id, billing_payment_method_id, billing_payment_method_type")
+    .eq("venue_id", venueId)
+    .maybeSingle();
+  if (!billing?.billing_payment_method_id || !billing.billing_payment_method_type) {
+    return settle(false, "No SEPA mandate or card on file.");
+  }
+  if (mode === "simulated") return settle(true);
+  if (mode === "disabled" || !billing.stripe_customer_id) {
+    return settle(false, "Card payments are not configured.");
+  }
+
+  let intent: Stripe.PaymentIntent;
+  try {
+    intent = await getStripe().paymentIntents.create(
+      commissionInvoiceParams(invoice, {
+        customerId: billing.stripe_customer_id,
+        paymentMethodId: billing.billing_payment_method_id,
+        paymentMethodType: billing.billing_payment_method_type as "sepa_debit" | "card",
+      }),
+      { idempotencyKey: `commission_invoice_${invoice.id}` },
+    );
+  } catch (cause) {
+    console.error("Commission invoice charge failed", invoice.id, cause);
+    return settle(false, stripeErrorMessage(cause, "The charge could not be created."));
+  }
+
+  await admin.from("commission_invoices").update({ stripe_payment_intent_id: intent.id }).eq("id", invoice.id);
+  if (intent.status === "succeeded") return settle(true);
+  // SEPA debits take days; the webhook settles the invoice either way.
+  if (intent.status === "processing") return { venueId, outcome: "processing", amount: invoice.amount };
+  await getStripe()
+    .paymentIntents.cancel(intent.id)
+    .catch(() => undefined);
+  return settle(false, `Payment needs attention (${intent.status}).`);
+}
+
+export async function runMonthlyCommissionBilling(periodStart: string, periodEnd: string): Promise<BillingRunResult[]> {
   const admin = createAdminClient();
   const { data: venues, error } = await admin.from("venues").select("id").gt("unpaid_cash_commission", 0);
   if (error) throw error;
 
   const results: BillingRunResult[] = [];
   for (const venue of venues) {
-    const { data: invoice, error: invoiceError } = await admin.rpc("create_commission_invoice", {
-      p_venue_id: venue.id,
-      p_period_start: periodStart,
-      p_period_end: periodEnd,
-    });
-    // A null row means the balance is below the minimum charge and rolls over.
-    if (invoiceError || !invoice?.id) {
-      if (invoiceError) console.error("Could not open commission invoice", venue.id, invoiceError);
-      results.push({ venueId: venue.id, outcome: "skipped", amount: 0 });
-      continue;
-    }
-
-    const settle = async (paid: boolean, reason?: string) => {
-      await admin.rpc("settle_commission_invoice", { p_invoice_id: invoice.id, p_paid: paid, p_reason: reason });
-      results.push({ venueId: venue.id, outcome: paid ? "paid" : "failed", amount: invoice.amount });
-    };
-
-    const { data: billing } = await admin
-      .from("venue_payment_settings")
-      .select("stripe_customer_id, billing_payment_method_id, billing_payment_method_type")
-      .eq("venue_id", venue.id)
-      .maybeSingle();
-    if (!billing?.billing_payment_method_id || !billing.billing_payment_method_type) {
-      await settle(false, "No SEPA mandate or card on file.");
-      continue;
-    }
-    if (mode === "simulated") {
-      await settle(true);
-      continue;
-    }
-    if (mode === "disabled" || !billing.stripe_customer_id) {
-      await settle(false, "Card payments are not configured.");
-      continue;
-    }
-
     try {
-      const intent = await getStripe().paymentIntents.create(
-        commissionInvoiceParams(invoice, {
-          customerId: billing.stripe_customer_id,
-          paymentMethodId: billing.billing_payment_method_id,
-          paymentMethodType: billing.billing_payment_method_type as "sepa_debit" | "card",
-        }),
-        { idempotencyKey: `commission_invoice_${invoice.id}` },
-      );
-      await admin.from("commission_invoices").update({ stripe_payment_intent_id: intent.id }).eq("id", invoice.id);
-      if (intent.status === "succeeded") {
-        await settle(true);
-      } else if (intent.status === "processing") {
-        // SEPA debits take days; the webhook settles the invoice either way.
-        results.push({ venueId: venue.id, outcome: "processing", amount: invoice.amount });
-      } else {
-        await settle(false, `Payment needs attention (${intent.status}).`);
-      }
+      results.push(await billVenueCommission(admin, venue.id, periodStart, periodEnd));
     } catch (cause) {
-      console.error("Commission invoice charge failed", invoice.id, cause);
-      await settle(false, stripeErrorMessage(cause, "The charge could not be created."));
+      // One venue's failure must not stop the run for the others.
+      console.error("Commission billing failed for venue", venue.id, cause);
+      results.push({ venueId: venue.id, outcome: "skipped", amount: 0 });
     }
   }
   return results;

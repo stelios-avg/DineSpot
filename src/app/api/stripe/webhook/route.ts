@@ -39,6 +39,20 @@ async function onPaymentIntent(admin: Admin, type: string, intent: Stripe.Paymen
         p_reason: type === "payment_intent.canceled" ? "The payment was cancelled." : failure,
       });
       if (error) throw error;
+
+      // A declined reader payment closes the request, so its intent must never be paid later.
+      if (type === "payment_intent.payment_failed") {
+        const { data: transaction } = await admin
+          .from("transactions")
+          .select("status")
+          .eq("id", transactionId)
+          .maybeSingle();
+        if (transaction?.status === "failed") {
+          await getStripe()
+            .paymentIntents.cancel(intent.id)
+            .catch((cause) => console.error("Could not cancel failed PaymentIntent", intent.id, cause));
+        }
+      }
     }
     return;
   }

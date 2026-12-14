@@ -3,16 +3,9 @@ import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import type { UserProfile, UserRole } from "@/lib/types";
+import { ApiError } from "@/lib/api-error";
 
-/** An error whose message is safe to show to the user. */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
+export { ApiError, dbError } from "@/lib/api-error";
 
 export async function requireApiUser(role: UserRole): Promise<UserProfile> {
   const user = await getSessionUser();
@@ -46,14 +39,6 @@ export async function parseBody<T extends z.ZodType>(request: Request, schema: T
   const result = schema.safeParse(body);
   if (!result.success) throw new ApiError("Invalid request.");
   return result.data;
-}
-
-/** Database functions raise user-facing messages with the default P0001 code. */
-export function dbError(error: { code?: string; message: string }): ApiError {
-  if (error.code === "P0001") return new ApiError(error.message);
-  if (error.code === "42501") return new ApiError("Not found.", 404);
-  console.error("Database error", error);
-  return new ApiError("Something went wrong. Please try again.", 500);
 }
 
 export async function handle(run: () => Promise<unknown>): Promise<NextResponse> {
