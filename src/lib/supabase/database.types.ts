@@ -503,7 +503,7 @@ isOneToOne: false
                            },
 "get_venue_account":
 { Args: { "p_venue_id": string }; Returns: {
-              "billing_payment_method_label": string,"billing_payment_method_type": string,"commission_bps": number,"earmarked_cash_commission": number,"stripe_account_id": string,"stripe_onboarding_complete": boolean,"unpaid_cash_commission": number,"venue_id": string
+              "billing_payment_method_label": string,"billing_payment_method_type": string,"commission_bps": number,"earmarked_cash_commission": number,"processing_fee_bps": number,"processing_fee_fixed": number,"stripe_account_id": string,"stripe_onboarding_complete": boolean,"unpaid_cash_commission": number,"venue_id": string
             }[]
                            },
 "mark_no_show":

@@ -852,15 +852,19 @@ returns table (
   commission_bps integer,
   earmarked_cash_commission integer,
   billing_payment_method_type text,
-  billing_payment_method_label text
+  billing_payment_method_label text,
+  processing_fee_bps integer,
+  processing_fee_fixed integer
 )
 language sql stable security definer set search_path = ''
 as $$
   select
     v.id, v.stripe_account_id, v.stripe_onboarding_complete, v.unpaid_cash_commission, v.commission_bps,
     v.unpaid_cash_commission - private.available_cash_commission(v.id),
-    s.billing_payment_method_type, s.billing_payment_method_label
+    s.billing_payment_method_type, s.billing_payment_method_label,
+    p.processing_fee_bps, p.processing_fee_fixed
   from public.venues v
+  cross join public.platform_settings p
   left join public.venue_payment_settings s on s.venue_id = v.id
   where v.id = p_venue_id
     and (v.owner_id = (select auth.uid()) or private.is_super_admin());
