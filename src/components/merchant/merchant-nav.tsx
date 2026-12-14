@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, CalendarClock, LayoutGrid, PencilRuler, Settings } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Logo } from "@/components/logo";
+import { Logo, LogoMark } from "@/components/logo";
 import { SignOutButton } from "@/components/sign-out-button";
 
 const LINKS = [
@@ -23,29 +23,42 @@ export function MerchantNav({ venueName }: { venueName: ReactNode }) {
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="px-5 pt-5 pb-4">
-          <Logo href="/merchant" label="Venue" />
-          <div className="mt-4 truncate text-sm font-medium text-slate-500">{venueName}</div>
+      {/* Landscape tablets get an icon rail so the floor keeps the width; desktops get labels. */}
+      <aside className="sticky top-0 hidden h-dvh w-[4.5rem] shrink-0 flex-col border-r border-slate-200 bg-white lg:flex xl:w-60">
+        <div className="px-4 pt-5 pb-4 xl:px-5">
+          <div className="hidden xl:block">
+            <Logo href="/merchant" label="Venue" />
+            <div className="mt-4 truncate text-sm font-medium text-slate-500">{venueName}</div>
+          </div>
+          <Link href="/merchant" aria-label="DineSpot for venues" className="flex justify-center xl:hidden">
+            <LogoMark className="size-9" />
+          </Link>
         </div>
         <nav aria-label="Venue" className="flex-1 space-y-1 px-3">
           {LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
+              title={link.label}
+              aria-label={link.label}
               aria-current={isActive(link.href) ? "page" : undefined}
               className={cn(
-                "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+                "flex h-12 items-center justify-center gap-3 rounded-xl text-sm font-medium transition-colors xl:h-11 xl:justify-start xl:px-3",
                 isActive(link.href) ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
               )}
             >
-              <link.icon className="size-5" />
-              {link.label}
+              <link.icon className="size-5 shrink-0" />
+              <span className="hidden xl:inline">{link.label}</span>
             </Link>
           ))}
         </nav>
         <div className="border-t border-slate-100 p-3">
-          <SignOutButton className="w-full" />
+          <div className="hidden xl:block">
+            <SignOutButton className="w-full" />
+          </div>
+          <div className="flex justify-center xl:hidden">
+            <SignOutButton compact className="p-3" />
+          </div>
         </div>
       </aside>
 

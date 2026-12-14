@@ -200,7 +200,7 @@ function ReservedPanel({
   onNotice,
 }: Props & { reservation: BoardReservation; late: boolean }) {
   const [pending, setPending] = useState<"seat" | "no_show" | "cancel" | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirming, setConfirming] = useState<"no_show" | "cancel" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const started = new Date(reservation.reservation_time).getTime() <= now.getTime();
 
@@ -245,21 +245,21 @@ function ReservedPanel({
       </Button>
       <div className="grid grid-cols-2 gap-2">
         <Button
-          variant="secondary"
+          variant={confirming === "no_show" ? "danger" : "secondary"}
           loading={pending === "no_show"}
           disabled={pending !== null || !started}
           title={started ? undefined : "Available once the booking time has passed"}
-          onClick={() => run("no_show")}
+          onClick={() => (confirming === "no_show" ? run("no_show") : setConfirming("no_show"))}
         >
-          No-show
+          {confirming === "no_show" ? "Tap again to confirm" : "No-show"}
         </Button>
         <Button
-          variant={confirmCancel ? "danger" : "secondary"}
+          variant={confirming === "cancel" ? "danger" : "secondary"}
           loading={pending === "cancel"}
           disabled={pending !== null}
-          onClick={() => (confirmCancel ? run("cancel") : setConfirmCancel(true))}
+          onClick={() => (confirming === "cancel" ? run("cancel") : setConfirming("cancel"))}
         >
-          {confirmCancel ? "Tap again to cancel" : "Cancel booking"}
+          {confirming === "cancel" ? "Tap again to cancel" : "Cancel booking"}
         </Button>
       </div>
       <p className="text-xs text-slate-500">
@@ -279,10 +279,16 @@ function OccupiedPanel(
   props: Props & { reservation: BoardReservation; bill: Transaction | null; lastFailure: Transaction | null },
 ) {
   const { venue, reservation, bill } = props;
+  // Kept here so the amount survives a withdrawn payment request.
+  const [amountText, setAmountText] = useState("");
   return (
     <div className="space-y-4">
       <GuestSummary reservation={reservation} venue={venue} />
-      {bill ? <WaitingForPayment {...props} bill={bill} /> : <Checkout {...props} />}
+      {bill ? (
+        <WaitingForPayment {...props} bill={bill} />
+      ) : (
+        <Checkout {...props} amountText={amountText} onAmountText={setAmountText} />
+      )}
     </div>
   );
 }
@@ -352,8 +358,14 @@ function Checkout({
   onChanged,
   onClose,
   onNotice,
-}: Props & { reservation: BoardReservation; lastFailure: Transaction | null }) {
-  const [amountText, setAmountText] = useState("");
+  amountText,
+  onAmountText: setAmountText,
+}: Props & {
+  reservation: BoardReservation;
+  lastFailure: Transaction | null;
+  amountText: string;
+  onAmountText: (value: string) => void;
+}) {
   const [option, setOption] = useState<Option | null>(null);
   const [readerId, setReaderId] = useState(readers[0]?.id ?? "");
   const [pending, setPending] = useState(false);

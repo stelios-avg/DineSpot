@@ -63,7 +63,7 @@ export function LiveBoard({
   const [toast, setToast] = useState<string | null>(null);
 
   // Bills that were out for payment at the last refresh, to announce the ones that got paid.
-  const openBills = useRef(new Map<string, string>());
+  const openBills = useRef(new Map<string, { tableId: string; tableNumber: string }>());
 
   const refresh = useCallback(async () => {
     const supabase = createClient();
@@ -79,8 +79,11 @@ export function LiveBoard({
     ]);
 
     for (const transaction of nextTransactions) {
-      if (transaction.status === "paid" && openBills.current.has(transaction.id)) {
-        setToast(`${formatMoney(transaction.bill_amount)} paid · table ${openBills.current.get(transaction.id)} is free`);
+      const settled = transaction.status === "paid" ? openBills.current.get(transaction.id) : undefined;
+      if (settled) {
+        setToast(`${formatMoney(transaction.bill_amount)} paid · table ${settled.tableNumber} is free`);
+        // The checkout is finished; leaving the sheet open would offer to seat a walk-in.
+        setSelectedId((current) => (current === settled.tableId ? null : current));
       }
     }
     setReservations(nextReservations);
@@ -102,10 +105,13 @@ export function LiveBoard({
   );
 
   useEffect(() => {
-    const next = new Map<string, string>();
+    const next = new Map<string, { tableId: string; tableNumber: string }>();
     for (const state of states.values()) {
       if (state.status === "occupied" && state.bill) {
-        next.set(state.bill.id, tableById.get(state.reservation.table_id)?.table_number ?? "");
+        next.set(state.bill.id, {
+          tableId: state.reservation.table_id,
+          tableNumber: tableById.get(state.reservation.table_id)?.table_number ?? "",
+        });
       }
     }
     openBills.current = next;
@@ -113,7 +119,7 @@ export function LiveBoard({
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 6000);
+    const timer = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -195,7 +201,7 @@ export function LiveBoard({
         </Link>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <Segmented<TableZone>
@@ -229,7 +235,7 @@ export function LiveBoard({
           )}
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 xl:content-start">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:content-start">
           <Card>
             <CardHeader title="Arriving" description={`${arriving.length} upcoming`} />
             {arriving.length === 0 ? (

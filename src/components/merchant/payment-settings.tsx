@@ -219,6 +219,8 @@ function ReaderSettings({
   const [readers, setReaders] = useState(initialReaders);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -226,6 +228,7 @@ function ReaderSettings({
     const data = new FormData(form);
     setPending("add");
     setError(null);
+    setNotice(null);
     try {
       const { reader } = await callApi<{ reader: TerminalReader }>("/api/terminal/readers", {
         venueId,
@@ -233,6 +236,7 @@ function ReaderSettings({
         registrationCode: String(data.get("code") ?? "") || "simulated",
       });
       setReaders((current) => [...current, reader]);
+      setNotice(`${reader.label} added. It now appears as a payment option at checkout.`);
       form.reset();
       router.refresh();
     } catch (cause) {
@@ -243,11 +247,18 @@ function ReaderSettings({
   }
 
   async function remove(reader: TerminalReader) {
+    if (confirmRemoveId !== reader.id) {
+      setConfirmRemoveId(reader.id);
+      return;
+    }
     setPending(reader.id);
     setError(null);
+    setNotice(null);
+    setConfirmRemoveId(null);
     try {
       await callApi("/api/terminal/readers", { readerId: reader.id }, "DELETE");
       setReaders((current) => current.filter((item) => item.id !== reader.id));
+      setNotice(`${reader.label} removed.`);
       router.refresh();
     } catch (cause) {
       setError(errorMessage(cause));
@@ -272,9 +283,15 @@ function ReaderSettings({
                   aria-label={`Remove ${reader.label}`}
                   disabled={pending !== null}
                   onClick={() => remove(reader)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                  onBlur={() => setConfirmRemoveId(null)}
+                  className={
+                    confirmRemoveId === reader.id
+                      ? "inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-40"
+                      : "rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                  }
                 >
                   <Trash2 className="size-4" />
+                  {confirmRemoveId === reader.id && "Tap again to remove"}
                 </button>
               </li>
             ))}
@@ -308,6 +325,7 @@ function ReaderSettings({
           </p>
         )}
         <FormError message={error} />
+        {notice && <FormNotice tone="success">{notice}</FormNotice>}
       </CardBody>
     </Card>
   );

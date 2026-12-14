@@ -128,7 +128,7 @@ async function Report({ searchParams }: Pick<PageProps<"/merchant/financials">, 
         </Card>
 
         <Card>
-          <CardHeader title="Bank payouts" description="Daily SEPA transfers from Stripe to your IBAN" />
+          <CardHeader title="Bank payouts" description="Your latest daily SEPA transfers from Stripe to your IBAN" />
           <PayoutHistory venueId={venue.id} />
         </Card>
       </div>
