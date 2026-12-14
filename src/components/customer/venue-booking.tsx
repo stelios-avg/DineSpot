@@ -162,12 +162,12 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
       </div>
 
       <Card className="p-4">
-        <div className="grid gap-3 md:grid-cols-[1.5fr_1fr_1fr]">
-          <div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="min-w-0">
             <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
               <CalendarDays className="size-3.5" /> Date
             </p>
-            <div className="-m-0.5 flex gap-2 overflow-x-auto p-0.5">
+            <div className="-m-0.5 flex gap-1.5 overflow-x-auto p-0.5 sm:gap-2">
               {dateChoices.map((choice) => (
                 <button
                   key={choice}
@@ -193,7 +193,11 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
                 )}
               >
                 <CalendarDays className="size-4" />
-                {dateChoices.includes(date) ? "Other" : formatDateLabel(date, today)}
+                {dateChoices.includes(date) ? (
+                  <span className="max-[420px]:sr-only">Other</span>
+                ) : (
+                  formatDateLabel(date, today)
+                )}
                 {/* The native picker, stretched invisibly over the whole button. */}
                 <input
                   type="date"
