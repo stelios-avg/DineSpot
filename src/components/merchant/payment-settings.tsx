@@ -280,7 +280,9 @@ function ReaderSettings({
                 {reader.is_simulated && <Badge tone="amber">Simulated</Badge>}
                 <button
                   type="button"
-                  aria-label={`Remove ${reader.label}`}
+                  aria-label={
+                    confirmRemoveId === reader.id ? `Tap again to remove ${reader.label}` : `Remove ${reader.label}`
+                  }
                   disabled={pending !== null}
                   onClick={() => remove(reader)}
                   onBlur={() => setConfirmRemoveId(null)}

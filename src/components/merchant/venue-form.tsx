@@ -103,7 +103,6 @@ export function VenueForm({ ownerId, venue }: { ownerId: string; venue: Venue | 
             id="venue-opens"
             name="opens_at"
             type="time"
-            step={1800}
             required
             defaultValue={trimSeconds(venue?.opens_at ?? "12:00")}
           />
@@ -114,7 +113,6 @@ export function VenueForm({ ownerId, venue }: { ownerId: string; venue: Venue | 
             id="venue-closes"
             name="closes_at"
             type="time"
-            step={1800}
             required
             defaultValue={trimSeconds(venue?.closes_at ?? "23:00")}
           />

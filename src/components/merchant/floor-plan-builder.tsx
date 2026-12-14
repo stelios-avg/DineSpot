@@ -450,9 +450,14 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:hidden">
           <div className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-slate-900 py-2 pr-2 pl-4 text-white shadow-xl">
             <span className="text-sm font-medium">Unsaved changes</span>
-            <Button variant="ghost" size="sm" className="text-slate-200 hover:bg-white/10 hover:text-white" onClick={discard} disabled={saving}>
+            <button
+              type="button"
+              onClick={discard}
+              disabled={saving}
+              className="h-9 rounded-lg px-3 text-sm font-semibold text-white ring-1 ring-white/40 ring-inset hover:bg-white/10 disabled:opacity-50"
+            >
               Discard
-            </Button>
+            </button>
             <Button size="sm" onClick={save} loading={saving}>
               <Save className="size-4" /> Save
             </Button>
