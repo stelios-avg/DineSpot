@@ -9,8 +9,15 @@ export function VenueActiveToggle({ venueId, name, isActive }: { venueId: string
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   async function toggle() {
+    // Suspending takes the venue off the customer app, so it needs a second tap.
+    if (isActive && !confirming) {
+      setConfirming(true);
+      return;
+    }
+    setConfirming(false);
     setPending(true);
     setFailed(false);
     const { error } = await createClient().rpc("admin_set_venue_active", {
@@ -29,13 +36,14 @@ export function VenueActiveToggle({ venueId, name, isActive }: { venueId: string
     <>
       <Button
         size="sm"
-        variant="secondary"
-        className={isActive ? "text-rose-600" : "text-emerald-700"}
+        variant={confirming ? "danger" : "secondary"}
+        className={confirming ? undefined : isActive ? "text-rose-600" : "text-emerald-700"}
         loading={pending}
         onClick={toggle}
-        aria-label={`${isActive ? "Suspend" : "Reactivate"} ${name}`}
+        onBlur={() => setConfirming(false)}
+        aria-label={`${confirming ? "Tap again to suspend" : isActive ? "Suspend" : "Reactivate"} ${name}`}
       >
-        {isActive ? "Suspend" : "Reactivate"}
+        {confirming ? "Tap again to suspend" : isActive ? "Suspend" : "Reactivate"}
       </Button>
       {failed && <span className="mt-1 block text-xs text-rose-600">Couldn&apos;t update. Try again.</span>}
     </>

@@ -156,7 +156,10 @@ async function Dashboard() {
               {venues.map((venue) => (
                 <tr key={venue.venue_id} className={venue.is_active ? undefined : "bg-slate-50 text-slate-400"}>
                   <td className="px-5 py-3">
-                    <p className="font-medium text-slate-900">{venue.name}</p>
+                    <p className="flex items-center gap-2 font-medium text-slate-900">
+                      {venue.name}
+                      {!venue.is_active && <Badge tone="red">Suspended</Badge>}
+                    </p>
                     <p className="text-xs text-slate-500">
                       {venue.category} · {venue.city} · {venue.owner_name} ({venue.owner_email})
                     </p>
