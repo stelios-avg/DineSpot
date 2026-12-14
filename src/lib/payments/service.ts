@@ -315,11 +315,15 @@ export async function simulateReaderTap(actor: UserProfile, transactionId: strin
 // Stripe Connect onboarding (Express)
 // ---------------------------------------------------------------------------------------------
 
-export async function startConnectOnboarding(actor: UserProfile, venueId: string): Promise<{ url: string }> {
+export async function startConnectOnboarding(
+  actor: UserProfile,
+  venueId: string,
+  baseUrl = appUrl(),
+): Promise<{ url: string }> {
   const mode = requireCardPayments();
   const admin = createAdminClient();
   const venue = await getOwnedVenue(admin, actor.id, venueId);
-  const returnUrl = `${appUrl()}/merchant/settings?stripe=return`;
+  const returnUrl = `${baseUrl}/merchant/settings?stripe=return`;
 
   if (mode === "simulated") {
     await admin
@@ -356,7 +360,7 @@ export async function startConnectOnboarding(actor: UserProfile, venueId: string
   const link = await stripe.accountLinks.create({
     account: accountId,
     type: "account_onboarding",
-    refresh_url: `${appUrl()}/merchant/settings?stripe=refresh`,
+    refresh_url: `${baseUrl}/merchant/settings?stripe=refresh`,
     return_url: returnUrl,
   });
   return { url: link.url };
@@ -427,11 +431,15 @@ export async function createExpressDashboardLink(actor: UserProfile, venueId: st
 // Billing method for the month-end cash commission fallback
 // ---------------------------------------------------------------------------------------------
 
-export async function startBillingSetup(actor: UserProfile, venueId: string): Promise<{ url: string }> {
+export async function startBillingSetup(
+  actor: UserProfile,
+  venueId: string,
+  baseUrl = appUrl(),
+): Promise<{ url: string }> {
   const mode = requireCardPayments();
   const admin = createAdminClient();
   const venue = await getOwnedVenue(admin, actor.id, venueId);
-  const returnUrl = `${appUrl()}/merchant/settings`;
+  const returnUrl = `${baseUrl}/merchant/settings`;
 
   if (mode === "simulated") {
     await admin.from("venue_payment_settings").upsert({

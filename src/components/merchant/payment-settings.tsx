@@ -15,6 +15,18 @@ import { Spinner } from "@/components/ui/misc";
 
 type PaymentsMode = "stripe" | "simulated" | "disabled";
 
+/** Stripe's hosted pages, or a page of this app. Anything else is not a place we send the browser. */
+function trustedPaymentUrl(url: string): string {
+  const parsed = new URL(url, window.location.origin);
+  const stripeHost = parsed.hostname === "stripe.com" || parsed.hostname.endsWith(".stripe.com");
+  const sameOrigin = parsed.origin === window.location.origin;
+  const allowed =
+    (parsed.protocol === "https:" && stripeHost) ||
+    ((parsed.protocol === "https:" || parsed.protocol === "http:") && sameOrigin);
+  if (!allowed) throw new Error("Unexpected payment page.");
+  return parsed.href;
+}
+
 type ConnectStatus = {
   mode: PaymentsMode;
   connected: boolean;
@@ -67,7 +79,7 @@ export function PaymentSettings({ venueId, account, initialReaders, paymentsMode
           : action === "dashboard"
             ? "/api/stripe/connect/dashboard"
             : "/api/stripe/billing/setup";
-      const { url } = await callApi<{ url: string }>(path, { venueId });
+      const url = trustedPaymentUrl((await callApi<{ url: string }>(path, { venueId })).url);
       if (action === "dashboard") {
         window.open(url, "_blank", "noopener");
         setPending(null);

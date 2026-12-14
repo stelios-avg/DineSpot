@@ -20,7 +20,7 @@ export type Session = {
   post: (
     path: string,
     body?: unknown,
-    init?: { origin?: string; method?: string },
+    init?: { origin?: string; method?: string; site?: string },
   ) => Promise<{ status: number; body: ResponseBody }>;
   get: (path: string) => Promise<Response>;
 };
@@ -47,7 +47,12 @@ function session(cookie: string): Session {
     async post(path, body, init = {}) {
       const response = await fetch(`${APP_URL}${path}`, {
         method: init.method ?? "POST",
-        headers: headers({ "content-type": "application/json", origin: init.origin ?? APP_URL }),
+        headers: headers({
+          "content-type": "application/json",
+          origin: init.origin ?? APP_URL,
+          // Browsers send this and scripts cannot override it. A foreign origin is a cross-site call.
+          "sec-fetch-site": init.site ?? (init.origin && init.origin !== APP_URL ? "cross-site" : "same-origin"),
+        }),
         body: JSON.stringify(body ?? {}),
       });
       const text = await response.text();

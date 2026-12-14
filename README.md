@@ -43,7 +43,7 @@ PAYMENTS_SIMULATION=true
 NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=true
 ```
 
-Demo accounts (password `DineSpot-demo-1`):
+Set `DEMO_PASSWORD` in `.env.local` before seeding. That password is not part of the app. Demo accounts:
 
 | Role | Email | Lands on |
 |---|---|---|

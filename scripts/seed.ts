@@ -8,7 +8,6 @@
 import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/lib/supabase/database.types";
-import { DEMO_PASSWORD } from "../src/lib/demo";
 import { commissionFor } from "../src/lib/fees";
 import { addDays, dateInTz, zonedTimeToUtc } from "../src/lib/time";
 
@@ -24,6 +23,11 @@ type InvoiceInsert = Tables["commission_invoices"]["Insert"];
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
+const demoPassword = process.env.DEMO_PASSWORD;
+if (!demoPassword) {
+  console.error("Set DEMO_PASSWORD in .env.local before seeding (see .env.example).");
+  process.exit(1);
+}
 if (!url || !secretKey) {
   console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (see .env.example).");
   process.exit(1);
@@ -110,7 +114,7 @@ async function createAccounts(): Promise<Record<string, string>> {
   for (const account of ACCOUNTS) {
     const { data, error } = await db.auth.admin.createUser({
       email: `${account.key}@${DOMAIN}`,
-      password: DEMO_PASSWORD,
+      password: demoPassword,
       email_confirm: true,
       user_metadata: { name: account.name, phone: account.phone, role: account.role },
     });
@@ -645,7 +649,7 @@ async function main() {
   );
   check(await db.from("users").update({ no_show_count: 1 }).eq("id", ids.maria), "maria no-show count");
 
-  console.log("\nDemo accounts (password for all: " + DEMO_PASSWORD + ")");
+  console.log("\nDemo accounts (password: the DEMO_PASSWORD value in .env.local)");
   console.log(`  Guest           maria@${DOMAIN}`);
   console.log(`  Venue           owner@${DOMAIN}   (Ammos Seaside Kitchen)`);
   console.log(`  Platform owner  admin@${DOMAIN}`);

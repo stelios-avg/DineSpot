@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD, showDemoAccounts } from "@/lib/demo";
+import { DEMO_ACCOUNTS, showDemoAccounts } from "@/lib/demo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, Input, Label } from "@/components/ui/field";
@@ -89,23 +89,23 @@ export function LoginForm() {
       {showDemoAccounts && (
         <Card className="p-5">
           <p className="text-sm font-semibold text-slate-900">Demo accounts</p>
-          <p className="mt-0.5 text-xs text-slate-500">Seeded local data. One tap signs you in.</p>
+          <p className="mt-0.5 text-xs text-slate-500">Seeded local data. Choosing one fills the email above.</p>
           <div className="mt-3 space-y-2">
             {DEMO_ACCOUNTS.map((account) => (
               <button
                 key={account.email}
                 type="button"
-                disabled={pending !== null}
-                onClick={() => signIn({ email: account.email, password: DEMO_PASSWORD }, account.email)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-slate-200 ring-inset hover:bg-slate-50 disabled:opacity-50"
+                onClick={() => {
+                  setEmail(account.email);
+                  setError(null);
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-slate-200 ring-inset hover:bg-slate-50"
               >
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">{account.label}</span>
                   <span className="block text-xs text-slate-500">{account.description}</span>
                 </span>
-                <span className="text-xs font-medium text-brand-600">
-                  {pending === account.email ? "Signing in…" : "Sign in"}
-                </span>
+                <span className="text-xs font-medium text-brand-600">Use</span>
               </button>
             ))}
           </div>
