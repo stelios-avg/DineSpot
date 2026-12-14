@@ -1,10 +1,11 @@
 "use client";
 
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Copy, Minus, Plus, RotateCw, Save, Trash2, Undo2 } from "lucide-react";
+import { Copy, Minus, Plus, RotateCw, Save, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errors";
+import { findFreeSpot, overlappingTableIds } from "@/lib/floor-geometry";
 import { fetchFloorTables } from "@/lib/queries";
 import type { FloorTable, TableShape as Shape, TableZone } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -43,15 +44,20 @@ function nextTableNumber(tables: FloorTable[]): string {
   return String(candidate);
 }
 
-/** First spot on a coarse grid that isn't on top of another table in the same zone. */
-function freeSpot(tables: FloorTable[], zone: TableZone): { x: number; y: number } {
-  const inZone = tables.filter((table) => table.zone === zone);
-  for (let y = 110; y <= CANVAS_HEIGHT - 100; y += 160) {
-    for (let x = 110; x <= CANVAS_WIDTH - 100; x += 160) {
-      if (inZone.every((table) => Math.hypot(table.pos_x - x, table.pos_y - y) > 140)) return { x, y };
-    }
+/** Removal refused because guests are seated at, or booked on, some of the removed tables. */
+class TablesInUseError extends Error {
+  constructor(readonly tables: FloorTable[]) {
+    const numbers = tables.map((table) => table.table_number).join(", ");
+    super(
+      `Table ${numbers} still has guests or upcoming bookings, so it was put back. ` +
+        "Finish or cancel them before removing it.",
+    );
   }
-  return { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 };
+}
+
+function listNumbers(numbers: string[]): string {
+  if (numbers.length <= 2) return numbers.join(" and ");
+  return `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
 }
 
 export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; initialTables: FloorTable[] }) {
@@ -70,6 +76,10 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
   const dirty = useMemo(() => serialise(tables) !== serialise(baseline), [tables, baseline]);
   const selected = tables.find((table) => table.id === selectedId) ?? null;
   const zoneTables = tables.filter((table) => table.zone === zone);
+  const overlapping = useMemo(() => overlappingTableIds(tables), [tables]);
+  const overlappingNumbers = tables
+    .filter((table) => overlapping.has(table.id))
+    .map((table) => table.table_number || "…");
   const seats = (target: TableZone) =>
     tables.filter((table) => table.zone === target).reduce((sum, table) => sum + table.capacity, 0);
 
@@ -79,7 +89,13 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
   }
 
   function addTable(preset: (typeof PRESETS)[number]) {
-    const spot = freeSpot(tables, zone);
+    const shape = { shape: preset.shape, width: preset.width, height: preset.height, rotation: 0 };
+    const spot = findFreeSpot(zoneTables, shape);
+    if (!spot) {
+      setError(`There's no free space left in the ${zone} zone. Move or remove a table first.`);
+      return;
+    }
+    setError(null);
     const table: FloorTable = {
       id: crypto.randomUUID(),
       venue_id: venueId,
@@ -101,12 +117,30 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
   }
 
   function duplicate(table: FloorTable) {
+    // Next to the original when there's room (right, below, left, above), else anywhere free.
+    const stepX = table.width + 60;
+    const stepY = table.height + 60;
+    const spot = findFreeSpot(
+      tables.filter((other) => other.zone === table.zone),
+      table,
+      [
+        { x: table.pos_x + stepX, y: table.pos_y },
+        { x: table.pos_x, y: table.pos_y + stepY },
+        { x: table.pos_x - stepX, y: table.pos_y },
+        { x: table.pos_x, y: table.pos_y - stepY },
+      ].map((point) => ({ x: snap(point.x), y: snap(point.y) })),
+    );
+    if (!spot) {
+      setError(`There's no free space left in the ${table.zone} zone. Move or remove a table first.`);
+      return;
+    }
+    setError(null);
     const copy: FloorTable = {
       ...table,
       id: crypto.randomUUID(),
       table_number: nextTableNumber(tables),
-      pos_x: placeX(table.pos_x + 40),
-      pos_y: placeY(table.pos_y + 40),
+      pos_x: spot.x,
+      pos_y: spot.y,
       created_at: new Date().toISOString(),
     };
     setSavedAt(null);
@@ -205,11 +239,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
           .in("status", ["confirmed", "seated"]);
         if (liveError) throw liveError;
         if (live.length > 0) {
-          const blocked = removed.filter((table) => live.some((row) => row.table_id === table.id));
-          throw new Error(
-            `Table ${blocked.map((table) => table.table_number).join(", ")} still has guests or upcoming bookings. ` +
-              "Finish or cancel them before removing it.",
-          );
+          throw new TablesInUseError(removed.filter((table) => live.some((row) => row.table_id === table.id)));
         }
         for (const table of removed) {
           const { error: deleteError } = await supabase.from("floor_tables").delete().eq("id", table.id);
@@ -262,6 +292,12 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
       setTables(fresh);
       setSavedAt(Date.now());
     } catch (cause) {
+      if (cause instanceof TablesInUseError) {
+        const restored = cause.tables;
+        setTables((current) => [...current, ...restored.filter((table) => !current.some((item) => item.id === table.id))]);
+        setZone(restored[0].zone);
+        setSelectedId(restored[0].id);
+      }
       setError(errorMessage(cause, "The floor plan couldn't be saved. Please try again."));
     } finally {
       setSaving(false);
@@ -296,9 +332,21 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
       <div className="mb-3 space-y-2">
         <FormError message={error} />
         {savedAt && !dirty && <FormNotice tone="success">Floor plan saved. Guests see the new layout right away.</FormNotice>}
+        {overlappingNumbers.length > 0 && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-200 ring-inset"
+          >
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <span>
+              Tables {listNumbers(overlappingNumbers)} are on top of each other. Move them apart so guests can tell
+              them apart.
+            </span>
+          </p>
+        )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <Card className="p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <Segmented<TableZone>
@@ -357,6 +405,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
                 onKeyDown={(event) => onTableKeyDown(event, table)}
               >
                 <TableShape table={table} status="neutral" selected={table.id === selectedId} />
+                {overlapping.has(table.id) && <OverlapOutline table={table} />}
               </g>
             ))}
             {zoneTables.length === 0 && (
@@ -395,7 +444,39 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
           )}
         </Card>
       </div>
+
+      {/* On portrait tablets and phones the header buttons scroll away while editing. */}
+      {dirty && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4 lg:hidden">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-slate-900 py-2 pr-2 pl-4 text-white shadow-xl">
+            <span className="text-sm font-medium">Unsaved changes</span>
+            <Button variant="ghost" size="sm" className="text-slate-200 hover:bg-white/10 hover:text-white" onClick={discard} disabled={saving}>
+              Discard
+            </Button>
+            <Button size="sm" onClick={save} loading={saving}>
+              <Save className="size-4" /> Save
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function OverlapOutline({ table }: { table: FloorTable }) {
+  const style = { fill: "none", stroke: "#e11d48", strokeWidth: 3, strokeDasharray: "8 6", pointerEvents: "none" } as const;
+  return table.shape === "round" ? (
+    <circle r={table.width / 2 + 16} {...style} />
+  ) : (
+    <rect
+      x={-table.width / 2 - 16}
+      y={-table.height / 2 - 16}
+      width={table.width + 32}
+      height={table.height + 32}
+      rx={22}
+      transform={`rotate(${table.rotation})`}
+      {...style}
+    />
   );
 }
 

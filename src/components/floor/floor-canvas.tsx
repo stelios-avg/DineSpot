@@ -4,9 +4,9 @@ import { useId, useMemo, type KeyboardEvent } from "react";
 import type { FloorTable, TableZone } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { STATUS_PALETTE, TableShape, type TableVisualStatus } from "./table-shape";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/lib/floor-geometry";
 
-export const CANVAS_WIDTH = 1000;
-export const CANVAS_HEIGHT = 700;
+export { CANVAS_HEIGHT, CANVAS_WIDTH };
 
 /** Shared backdrop: a tiled floor indoors, a planted terrace outdoors. */
 export function FloorBackdrop({ zone, patternId, x, y, width, height }: {

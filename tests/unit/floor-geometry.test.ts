@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  COMFORT_GAP,
+  findFreeSpot,
+  overlappingTableIds,
+  tablesOverlap,
+  type Footprint,
+} from "@/lib/floor-geometry";
+
+const round = (x: number, y: number, size = 90): Footprint => ({
+  pos_x: x,
+  pos_y: y,
+  width: size,
+  height: size,
+  rotation: 0,
+  shape: "round",
+});
+const rectangle = (x: number, y: number, width = 150, height = 90, rotation = 0): Footprint => ({
+  pos_x: x,
+  pos_y: y,
+  width,
+  height,
+  rotation,
+  shape: "rectangle",
+});
+
+describe("tablesOverlap", () => {
+  it("compares round tables by their radius", () => {
+    expect(tablesOverlap(round(100, 100), round(180, 100))).toBe(true);
+    expect(tablesOverlap(round(100, 100), round(190, 100))).toBe(false);
+    expect(tablesOverlap(round(100, 100), round(190, 100), 20)).toBe(true);
+  });
+
+  it("does not count a round table tucked into a rectangle's corner area as overlapping", () => {
+    // Bounding boxes intersect here, the shapes do not.
+    expect(tablesOverlap(round(100, 100), rectangle(215, 172))).toBe(false);
+    expect(tablesOverlap(round(100, 100), rectangle(200, 100))).toBe(true);
+  });
+
+  it("takes rotation into account", () => {
+    const long = rectangle(300, 300, 210, 90);
+    const neighbour = rectangle(300, 420, 150, 90);
+    expect(tablesOverlap(long, neighbour)).toBe(false);
+    // Turned 90 degrees, the long table now reaches into its neighbour.
+    expect(tablesOverlap({ ...long, rotation: 90 }, neighbour)).toBe(true);
+    // Two diamonds whose bounding boxes overlap but whose edges do not.
+    expect(tablesOverlap(rectangle(100, 100, 90, 90, 45), rectangle(200, 200, 90, 90, 45))).toBe(false);
+  });
+
+  it("treats touching edges as apart", () => {
+    expect(tablesOverlap(rectangle(100, 100), rectangle(250, 100))).toBe(false);
+  });
+});
+
+describe("overlappingTableIds", () => {
+  it("flags pairs in the same zone only", () => {
+    const tables = [
+      { id: "a", zone: "indoor" as const, ...round(100, 100) },
+      { id: "b", zone: "indoor" as const, ...round(130, 110) },
+      { id: "c", zone: "outdoor" as const, ...round(120, 100) },
+      { id: "d", zone: "indoor" as const, ...round(500, 500) },
+    ];
+    expect([...overlappingTableIds(tables)].sort()).toEqual(["a", "b"]);
+  });
+});
+
+describe("findFreeSpot", () => {
+  const preset = { width: 90, height: 90, rotation: 0, shape: "round" as const };
+
+  it("uses the top-left corner of an empty room", () => {
+    expect(findFreeSpot([], preset)).toEqual({ x: 80, y: 80 });
+  });
+
+  it("never drops a new table on or right next to an existing one", () => {
+    const others = [round(80, 80), round(240, 80), rectangle(450, 90, 210, 90)];
+    const spot = findFreeSpot(others, preset)!;
+    for (const other of others) {
+      expect(tablesOverlap({ ...preset, pos_x: spot.x, pos_y: spot.y }, other, COMFORT_GAP)).toBe(false);
+    }
+    expect(spot.x).toBeGreaterThanOrEqual(75);
+    expect(spot.x).toBeLessThanOrEqual(CANVAS_WIDTH - 75);
+    expect(spot.y).toBeLessThanOrEqual(CANVAS_HEIGHT - 75);
+  });
+
+  it("prefers the suggested position when it is free", () => {
+    const original = round(300, 300);
+    expect(findFreeSpot([original], preset, [{ x: 450, y: 300 }])).toEqual({ x: 450, y: 300 });
+    // The suggestion is taken, so it falls back to the next one.
+    expect(
+      findFreeSpot([original, round(450, 300)], preset, [
+        { x: 450, y: 300 },
+        { x: 300, y: 450 },
+      ]),
+    ).toEqual({ x: 300, y: 450 });
+  });
+
+  it("reports a full room instead of stacking tables", () => {
+    const wall = [rectangle(500, 350, 1000, 700)];
+    expect(findFreeSpot(wall, preset)).toBeNull();
+  });
+});
