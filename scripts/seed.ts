@@ -211,16 +211,18 @@ type VenueSeed = {
   noShowRate: number;
   billsPerDay: [number, number];
   main?: boolean;
+  /** Hidden from the guest app. Kept for the platform demo. */
+  listed?: boolean;
 };
 
 const VENUES: VenueSeed[] = [
   {
     owner: "owner",
-    name: "Ammos Seaside Kitchen",
-    category: "Seafood",
+    name: "Clasico All Day Bar",
+    category: "Bar & Cocktails",
     city: "Limassol",
     address: "28 Oktovriou Avenue 114",
-    description: "Fresh catch from the old port, grilled over charcoal, steps from the water.",
+    description: "All-day bar, from a late lunch through the last round.",
     opens: "12:00",
     closes: "23:30",
     spend: [24, 46],
@@ -233,11 +235,11 @@ const VENUES: VenueSeed[] = [
   },
   {
     owner: "owner2",
-    name: "Trattoria Fellini",
-    category: "Italian",
+    name: "Taverna Pinelia",
+    category: "Meze",
     city: "Nicosia",
     address: "Ledra Street 62",
-    description: "Hand-rolled pasta, wood-fired pizza and a long list of Italian reds.",
+    description: "A taverna table: grilled meats, meze and a long evening.",
     opens: "12:30",
     closes: "23:00",
     spend: [18, 34],
@@ -249,11 +251,11 @@ const VENUES: VenueSeed[] = [
   },
   {
     owner: "owner3",
-    name: "To Kazani Meze House",
-    category: "Meze",
+    name: "COZO | Comfort Zone",
+    category: "Cafe & Brunch",
     city: "Larnaca",
     address: "Piale Pasha 37",
-    description: "Twenty-plate Cypriot meze the way grandmother made it. Come hungry.",
+    description: "Comfort plates and an easy table, any time of day.",
     opens: "13:00",
     closes: "23:30",
     spend: [20, 30],
@@ -265,11 +267,11 @@ const VENUES: VenueSeed[] = [
   },
   {
     owner: "owner4",
-    name: "Ember Steakhouse",
-    category: "Steakhouse",
+    name: "Crosta Nostra",
+    category: "Italian",
     city: "Limassol",
     address: "Agiou Andreou 205",
-    description: "Dry-aged cuts, open fire and a serious wine cellar.",
+    description: "Wood-fired pizza and the plates that go with it.",
     opens: "18:00",
     closes: "23:30",
     spend: [38, 70],
@@ -281,11 +283,11 @@ const VENUES: VenueSeed[] = [
   },
   {
     owner: "owner5",
-    name: "Sakura Garden",
-    category: "Asian",
+    name: "Tocayo",
+    category: "Mediterranean",
     city: "Paphos",
     address: "Poseidonos Avenue 41",
-    description: "Sushi, robata and sake under the lanterns of a quiet garden.",
+    description: "A neighbourhood table for dinner with friends.",
     opens: "12:00",
     closes: "22:30",
     spend: [22, 40],
@@ -306,6 +308,7 @@ const VENUES: VenueSeed[] = [
     closes: "18:00",
     spend: [9, 18],
     // Not yet onboarded with Stripe: every bill is cash, so commission accrues.
+    listed: false,
     connected: false,
     billing: false,
     cashShare: 1,
@@ -323,6 +326,7 @@ const VENUES: VenueSeed[] = [
     closes: "23:30",
     // Deliberately suspicious: many no-shows and implausibly small cash bills.
     spend: [3, 6],
+    listed: false,
     connected: true,
     billing: false,
     cashShare: 0.9,
@@ -511,6 +515,7 @@ async function main() {
         closes_at: venue.closes,
         stripe_account_id: venue.connected ? `acct_sim_${id.replaceAll("-", "").slice(0, 16)}` : null,
         stripe_onboarding_complete: venue.connected,
+        is_active: venue.listed !== false,
         created_at: addHours(now, -24 * (HISTORY_DAYS + 5)).toISOString(),
       }),
       `venue ${venue.name}`,
@@ -558,8 +563,8 @@ async function main() {
   }
 
   // --- A service in progress at the main venue ---------------------------------------------
-  const mainId = venueIds["Ammos Seaside Kitchen"];
-  const table = (number: string) => venueTables["Ammos Seaside Kitchen"].find((t) => t.table_number === number)!.id!;
+  const mainId = venueIds["Clasico All Day Bar"];
+  const table = (number: string) => venueTables["Clasico All Day Bar"].find((t) => t.table_number === number)!.id!;
   const minutes = (delta: number) => new Date(Math.round((now.getTime() + delta * 60_000) / 300_000) * 300_000);
   const live = (
     tableNumber: string,
@@ -601,8 +606,8 @@ async function main() {
 
   // --- Maria's history: yesterday's visit awaiting feedback, and a no-show report to dispute --
   const today = dateInTz(now, TZ);
-  const fellini = venueIds["Trattoria Fellini"];
-  const felliniTable = venueTables["Trattoria Fellini"][1].id!;
+  const fellini = venueIds["Taverna Pinelia"];
+  const felliniTable = venueTables["Taverna Pinelia"][1].id!;
   const visitStart = zonedTimeToUtc(addDays(today, -1), "20:00", TZ);
   const visitId = crypto.randomUUID();
   check(
@@ -655,7 +660,7 @@ async function main() {
 
   console.log("\nDemo accounts (password: the DEMO_PASSWORD value in .env.local)");
   console.log(`  Guest           maria@${DOMAIN}`);
-  console.log(`  Venue           owner@${DOMAIN}   (Ammos Seaside Kitchen)`);
+  console.log(`  Venue           owner@${DOMAIN}   (Clasico All Day Bar)`);
   console.log(`  Platform owner  admin@${DOMAIN}`);
 }
 
