@@ -80,7 +80,7 @@ export function FloorPlan({
                   height={table.height}
                   rx={table.shape === "round" ? table.width / 2 : 14}
                   fill={colors.fill}
-                  stroke={selected ? "#4f46e5" : colors.stroke}
+                  stroke={selected ? "#f85030" : colors.stroke}
                   strokeWidth={selected ? 6 : 3}
                 />
                 <Text

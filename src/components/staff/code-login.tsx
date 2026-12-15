@@ -41,7 +41,7 @@ export function StaffCodeLogin({ error }: { error?: string | null }) {
           </p>
           <Link
             href="/login?next=/admin"
-            className="mt-3 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+            className="mt-3 inline-flex h-11 items-center justify-center rounded-xl bg-[#101828] px-4 text-sm font-semibold text-white hover:bg-[#1c2740]"
           >
             Open my control panel
           </Link>

@@ -169,7 +169,7 @@ function StripePayment({ session, onPaid }: { session: Extract<Session, { mode: 
       options={{
         clientSecret: session.clientSecret,
         customerSessionClientSecret: session.customerSessionClientSecret,
-        appearance: { theme: "stripe", variables: { colorPrimary: "#4f46e5", borderRadius: "12px" } },
+        appearance: { theme: "stripe", variables: { colorPrimary: "#f85030", borderRadius: "12px" } },
       }}
     >
       <StripeForm session={session} onPaid={onPaid} />

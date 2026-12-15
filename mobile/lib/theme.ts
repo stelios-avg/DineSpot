@@ -1,6 +1,6 @@
 export const theme = {
-  brand: "#4f46e5",
-  brandDark: "#4338ca",
+  brand: "#f85030",
+  brandDark: "#d63b1c",
   ink: "#0f172a",
   muted: "#64748b",
   line: "#e2e8f0",
@@ -12,7 +12,7 @@ export const theme = {
 };
 
 export const cover: Record<string, [string, string]> = {
-  Mediterranean: ["#38bdf8", "#6366f1"],
+  Mediterranean: ["#f85030", "#08b0d0"],
   Seafood: ["#22d3ee", "#2563eb"],
   Italian: ["#fb7185", "#fb923c"],
   Steakhouse: ["#57534e", "#991b1b"],

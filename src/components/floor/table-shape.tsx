@@ -89,7 +89,7 @@ export function TableShape({
         ))}
         {selected &&
           (shape === "round" ? (
-            <circle r={width / 2 + 5} fill="none" stroke="#4f46e5" strokeOpacity={0.3} strokeWidth={9} />
+            <circle r={width / 2 + 5} fill="none" stroke="#f85030" strokeOpacity={0.3} strokeWidth={9} />
           ) : (
             <rect
               x={-width / 2 - 5}
@@ -98,7 +98,7 @@ export function TableShape({
               height={height + 10}
               rx={19}
               fill="none"
-              stroke="#4f46e5"
+              stroke="#f85030"
               strokeOpacity={0.3}
               strokeWidth={9}
             />
@@ -107,7 +107,7 @@ export function TableShape({
           <circle
             r={width / 2}
             fill={colors.fill}
-            stroke={selected ? "#4f46e5" : colors.stroke}
+            stroke={selected ? "#f85030" : colors.stroke}
             strokeWidth={selected ? 4 : 2.5}
             strokeDasharray={status === "muted" ? "7 6" : undefined}
           />
@@ -119,7 +119,7 @@ export function TableShape({
             height={height}
             rx={14}
             fill={colors.fill}
-            stroke={selected ? "#4f46e5" : colors.stroke}
+            stroke={selected ? "#f85030" : colors.stroke}
             strokeWidth={selected ? 4 : 2.5}
             strokeDasharray={status === "muted" ? "7 6" : undefined}
           />
