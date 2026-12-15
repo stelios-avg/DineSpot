@@ -649,6 +649,10 @@ async function main() {
   );
   check(await db.from("users").update({ no_show_count: 1 }).eq("id", ids.maria), "maria no-show count");
 
+  const { data: codes } = await db.from("venues").select("name, staff_login_code").order("name");
+  console.log("\nRestaurant codes (website login, one per venue)");
+  for (const venue of codes ?? []) console.log(`  ${venue.staff_login_code}   ${venue.name}`);
+
   console.log("\nDemo accounts (password: the DEMO_PASSWORD value in .env.local)");
   console.log(`  Guest           maria@${DOMAIN}`);
   console.log(`  Venue           owner@${DOMAIN}   (Ammos Seaside Kitchen)`);

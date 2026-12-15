@@ -3,15 +3,15 @@
 Table reservations with interactive floor plans, a real-time merchant app and a 2% commission
 split-payment engine on Stripe Connect.
 
-- **Guests** (mobile-first PWA) browse venues, pick a table on the live floor plan and book for
-  free. When the waiter sends the bill it appears on the guest's phone, wherever they are in the
-  app, and they pay with Apple Pay, Google Pay or a saved card. The day after a visit they are
-  asked "How was your visit?", which also verifies that they attended.
-- **Venues** (tablet/desktop PWA) draw their floor plan by drag and drop, run service from a
-  live floor map, log walk-ins at 0% commission, and close every table through one checkout
-  flow: send the bill to the guest's phone, charge a card reader, or record cash.
-- **The platform owner** sees every venue, GMV, commission earned, Stripe Connect status and
-  anomaly flags.
+- **Guests** use the phone app. They browse venues, pick a table on the live floor plan and book
+  for free, without an account. Signing in is only for booking, paying, and seeing their own
+  reservations. When the waiter sends the bill it appears on the guest's phone, and they pay with
+  Apple Pay, Google Pay or a saved card. The day after a visit they are asked "How was your visit?",
+  which also verifies that they attended.
+- **Restaurants** use the website, not the phone app. Each venue has its own login code. That code
+  opens only that restaurant's dashboard: floor plan, live tables, and its reservations.
+- **The platform owner** sees every venue, each restaurant's code, GMV, commission earned, Stripe
+  Connect status and anomaly flags.
 
 ## Stack
 
@@ -65,7 +65,9 @@ update public.users set role = 'super_admin' where email = 'you@example.com';
 
 ## Phone app
 
-The guest side is also a phone app in `mobile/` (Expo). Browsing venues and floor plans does not require an account. Signing in is only for booking, paying, and seeing your own reservations. Venue staff and the platform owner stay on the website. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
+Guests use the phone app in `mobile/` (Expo). Browsing does not require an account. Signing in is only for booking, paying, and seeing your own reservations.
+
+Restaurants do not use that app. They open the website and enter the code for their venue. The platform owner sees every code on `/admin` and can replace one. A code only opens that restaurant. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
 
 ```bash
 cd mobile

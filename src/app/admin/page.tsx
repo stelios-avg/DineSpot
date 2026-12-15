@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, Stat } from "@/components/ui/card";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/misc";
 import { PlatformSettingsForm } from "@/components/admin/platform-settings-form";
+import { StaffCodeCell } from "@/components/admin/staff-code";
 import { VenueActiveToggle } from "@/components/admin/venue-active-toggle";
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -32,14 +33,17 @@ function anomalies(venue: AdminVenueStats): string[] {
 async function Dashboard() {
   await requireRole("super_admin", "/admin");
   const supabase = await createClient();
-  const [overviewResult, venuesResult, settingsResult] = await Promise.all([
+  const [overviewResult, venuesResult, settingsResult, codesResult] = await Promise.all([
     supabase.rpc("admin_overview"),
     supabase.rpc("admin_venue_stats"),
     supabase.from("platform_settings").select("*").single(),
+    supabase.rpc("admin_staff_login_codes"),
   ]);
   if (overviewResult.error) throw overviewResult.error;
   if (venuesResult.error) throw venuesResult.error;
   if (settingsResult.error) throw settingsResult.error;
+  if (codesResult.error) throw codesResult.error;
+  const staffCodes = new Map(codesResult.data.map((row) => [row.venue_id, row.staff_login_code]));
 
   const overview = overviewResult.data as unknown as AdminOverview;
   const venues = [...venuesResult.data].sort((a, b) => b.gmv - a.gmv);
@@ -138,7 +142,7 @@ async function Dashboard() {
       <Card className="mt-4">
         <CardHeader title="Venues" description={`${venues.length} onboarded`} />
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[1180px] text-left text-sm">
             <thead className="border-y border-slate-100 bg-slate-50 text-xs text-slate-500 uppercase">
               <tr>
                 <th className="px-5 py-2.5 font-medium">Venue</th>
@@ -149,6 +153,7 @@ async function Dashboard() {
                 <th className="px-3 py-2.5 text-right font-medium">Bookings</th>
                 <th className="px-3 py-2.5 text-right font-medium">No-shows</th>
                 <th className="px-3 py-2.5 text-right font-medium">Avg bill</th>
+                <th className="px-3 py-2.5 font-medium">Restaurant code</th>
                 <th className="px-5 py-2.5 text-right font-medium">Listing</th>
               </tr>
             </thead>
@@ -198,6 +203,9 @@ async function Dashboard() {
                     <span className={venue.flag_low_average_bill ? "font-semibold text-rose-600" : undefined}>
                       {venue.paid_bills > 0 ? formatMoney(venue.average_bill) : "–"}
                     </span>
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    <StaffCodeCell venueId={venue.venue_id} code={staffCodes.get(venue.venue_id) ?? "—"} />
                   </td>
                   <td className="px-5 py-3 text-right">
                     <VenueActiveToggle venueId={venue.venue_id} name={venue.name} isActive={venue.is_active} />

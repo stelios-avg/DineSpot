@@ -257,14 +257,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "address": string,"category": string,"city": string,"closes_at": string,"commission_bps": number,"country": string,"cover_image_url": string | null,"created_at": string,"description": string,"id": string,"is_active": boolean,"name": string,"opens_at": string,"owner_id": string,"reservation_duration_minutes": number,"stripe_account_id": string | null,"stripe_onboarding_complete": boolean,"timezone": string,"unpaid_cash_commission": number
+                    "address": string,"category": string,"city": string,"closes_at": string,"commission_bps": number,"country": string,"cover_image_url": string | null,"created_at": string,"description": string,"id": string,"is_active": boolean,"name": string,"opens_at": string,"owner_id": string,"reservation_duration_minutes": number,"staff_login_code": string,"stripe_account_id": string | null,"stripe_onboarding_complete": boolean,"timezone": string,"unpaid_cash_commission": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"category": string,"city": string,"closes_at"?: string,"commission_bps"?: number,"country"?: string,"cover_image_url"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"name": string,"opens_at"?: string,"owner_id": string,"reservation_duration_minutes"?: number,"stripe_account_id"?: string | null,"stripe_onboarding_complete"?: boolean,"timezone"?: string,"unpaid_cash_commission"?: number
+                    "address": string,"category": string,"city": string,"closes_at"?: string,"commission_bps"?: number,"country"?: string,"cover_image_url"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"name": string,"opens_at"?: string,"owner_id": string,"reservation_duration_minutes"?: number,"staff_login_code"?: string,"stripe_account_id"?: string | null,"stripe_onboarding_complete"?: boolean,"timezone"?: string,"unpaid_cash_commission"?: number
                   }
                   Update: {
-                    "address"?: string,"category"?: string,"city"?: string,"closes_at"?: string,"commission_bps"?: number,"country"?: string,"cover_image_url"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"opens_at"?: string,"owner_id"?: string,"reservation_duration_minutes"?: number,"stripe_account_id"?: string | null,"stripe_onboarding_complete"?: boolean,"timezone"?: string,"unpaid_cash_commission"?: number
+                    "address"?: string,"category"?: string,"city"?: string,"closes_at"?: string,"commission_bps"?: number,"country"?: string,"cover_image_url"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"opens_at"?: string,"owner_id"?: string,"reservation_duration_minutes"?: number,"staff_login_code"?: string,"stripe_account_id"?: string | null,"stripe_onboarding_complete"?: boolean,"timezone"?: string,"unpaid_cash_commission"?: number
                   }
                   Relationships: [
                     {
@@ -284,8 +284,16 @@ isOneToOne: false
             "admin_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_regenerate_staff_code":
+{ Args: { "p_venue_id": string }; Returns: string
+                           },
 "admin_set_venue_active":
 { Args: { "p_is_active": boolean,"p_venue_id": string }; Returns: undefined
+                           },
+"admin_staff_login_codes":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "staff_login_code": string,"venue_id": string
+            }[]
                            },
 "admin_venue_stats":
 { Args: Record<PropertyKey, never>; Returns: {

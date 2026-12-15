@@ -51,9 +51,11 @@ describe.skipIf(!available)("API routes (simulated payments)", () => {
 
   it("serves the public pages and protects the private areas", async () => {
     expect((await signedOut().get("/")).status).toBe(200);
-    expect((await signedOut().get(`/venues/${venueId}`)).status).toBe(200);
+    const venuePage = await signedOut().get(`/venues/${venueId}`);
+    expect(venuePage.status).toBe(307);
+    expect(new URL(venuePage.headers.get("location")!, APP_URL).pathname).toBe("/");
 
-    for (const path of ["/merchant", "/merchant/financials", "/admin", "/reservations"]) {
+    for (const path of ["/merchant", "/merchant/financials", "/admin"]) {
       const response = await signedOut().get(path);
       expect(response.status, path).toBe(307);
       expect(response.headers.get("location"), path).toContain("/login");
@@ -61,7 +63,9 @@ describe.skipIf(!available)("API routes (simulated payments)", () => {
     expect((await ownerSession.get("/merchant")).status).toBe(200);
     expect((await ownerSession.get("/merchant/floor-plan")).status).toBe(200);
     expect((await ownerSession.get("/merchant/financials")).status).toBe(200);
-    expect((await customerSession.get("/reservations")).status).toBe(200);
+    const guestBookings = await customerSession.get("/reservations");
+    expect(guestBookings.status).toBe(307);
+    expect(new URL(guestBookings.headers.get("location")!, APP_URL).pathname).toBe("/");
 
     // The wrong role is sent away (a streamed redirect) and receives none of the area's data.
     const { data: venue } = await admin.from("venues").select("name").eq("id", venueId).single();
@@ -75,6 +79,13 @@ describe.skipIf(!available)("API routes (simulated payments)", () => {
       expect(html, path).toContain(`NEXT_REDIRECT;replace;${target};307`);
       expect(html, path).not.toContain(venue!.name);
     }
+  });
+
+  it("signs a restaurant in with its own code and rejects any other code", async () => {
+    const { data, error } = await admin.from("venues").select("staff_login_code").eq("id", venueId).single();
+    expect(error).toBeNull();
+    expect((await signedOut().post("/api/staff/login", { code: "NOPE-NOPE" })).status).toBe(401);
+    expect((await signedOut().post("/api/staff/login", { code: data!.staff_login_code })).status).toBe(200);
   });
 
   it("rejects unauthenticated, wrong-role, cross-origin and malformed requests", async () => {
