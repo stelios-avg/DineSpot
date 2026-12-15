@@ -7,6 +7,7 @@ import { CalendarDays, Clock, MapPin, Minus, Plus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useNow } from "@/hooks/use-now";
+import { tableFitsParty } from "@/lib/booking-rules";
 import { errorMessage } from "@/lib/errors";
 import { fetchFloorTables } from "@/lib/queries";
 import { addDays, bookingSlots, dateInTz, formatDateLabel, timeInTz, trimSeconds } from "@/lib/time";
@@ -100,7 +101,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
     (table: FloorTable): TableVisualStatus => {
       if (!availability) return "neutral";
       const status = availability[table.id] ?? "available";
-      if (status === "available" && table.capacity < party) return "muted";
+      if (status === "available" && !tableFitsParty(table.capacity, party)) return "muted";
       return status;
     },
     [availability, party],
@@ -307,7 +308,9 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
           isDisabled={(table) => statusFor(table) !== "available"}
           describe={(table) => {
             const status = statusFor(table);
-            if (status === "muted") return `too small for ${party} guests`;
+            if (status === "muted") {
+              return table.capacity < party ? `too small for ${party} guests` : "for larger parties";
+            }
             return status === "neutral" ? "loading" : status;
           }}
           selectedId={selected?.id}
@@ -360,7 +363,15 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
             </p>
 
             {selectedStatus !== "available" ? (
-              <FormError message="This table has just been taken. Close this and pick another one." />
+              <FormError
+                message={
+                  selectedStatus === "muted"
+                    ? party <= 2
+                      ? "Parties of 1 or 2 can only book a table for up to 2 guests."
+                      : `This table is too small for ${party} guests.`
+                    : "This table has just been taken. Close this and pick another one."
+                }
+              />
             ) : isSignedIn ? (
               <>
                 <Textarea

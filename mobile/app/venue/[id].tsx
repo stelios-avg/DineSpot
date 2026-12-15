@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth";
 import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
 import { supabase } from "@/lib/supabase";
+import { tableFitsParty } from "@/lib/booking-rules";
 import { theme } from "@/lib/theme";
 
 type Availability = { table_id: string; status: TableStatus };
@@ -48,7 +49,7 @@ export default function VenueScreen() {
 
   function statusOf(table: FloorTable): TableStatus | "muted" {
     const status = availability[table.id] ?? "available";
-    if (status === "available" && table.capacity < party) return "muted";
+    if (status === "available" && !tableFitsParty(table.capacity, party)) return "muted";
     return status;
   }
 
@@ -87,6 +88,9 @@ export default function VenueScreen() {
       <Text style={{ color: theme.muted }}>
         {params.date} · {params.time} · {party} guests
       </Text>
+      {party <= 2 ? (
+        <Text style={{ color: theme.muted }}>For 1 or 2 guests, only tables for up to 2 people.</Text>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {(["indoor", "outdoor"] as const).map((item) => (
           <Pressable

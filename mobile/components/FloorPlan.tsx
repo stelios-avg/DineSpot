@@ -1,5 +1,6 @@
 import { ScrollView, Text as RNText, View } from "react-native";
 import Svg, { G, Rect } from "react-native-svg";
+import { tableFitsParty } from "@/lib/booking-rules";
 
 export type FloorTable = {
   id: string;
@@ -67,7 +68,7 @@ export function FloorPlan({
             const tone = statusOf(table);
             const colors = FILL[tone] ?? FILL.muted;
             const selected = table.id === selectedId;
-            const tappable = tone === "available" && table.capacity >= party;
+            const tappable = tone === "available" && tableFitsParty(table.capacity, party);
             return (
               <G
                 key={table.id}
