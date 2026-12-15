@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
-import { Dimensions, FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Dimensions, Image, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import Animated, {
+  Extrapolation,
+  FadeInDown,
+  FadeInRight,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
+import { SmoothPress } from "@/components/SmoothPress";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { addDays, dayLabel, isoDate } from "@/lib/format";
@@ -48,6 +58,16 @@ export default function ExploreScreen() {
   const [venues, setVenues] = useState<Venue[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const bannerMotion = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: scrollY.value * 0.16 },
+      { scale: interpolate(scrollY.value, [-30, 0, 200], [1.03, 1, 0.95], Extrapolation.CLAMP) },
+    ],
+  }));
 
   async function search(options?: { nextDay?: number; nextTime?: string; nextParty?: number; nextQuery?: string; nextCategory?: string | null }) {
     const nextDay = options?.nextDay ?? day;
@@ -88,9 +108,12 @@ export default function ExploreScreen() {
   }
 
   return (
-    <FlatList
+    <Animated.FlatList
       data={venues ?? []}
       keyExtractor={(item) => item.id}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      decelerationRate="normal"
       contentContainerStyle={{ paddingBottom: 120, paddingTop: insets.top, gap: 12 }}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 8 }}>
@@ -102,18 +125,18 @@ export default function ExploreScreen() {
               resizeMode="contain"
             />
             {!session ? (
-              <Pressable onPress={() => router.push("/login")}>
+              <SmoothPress onPress={() => router.push("/login")}>
                 <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign in</Text>
-              </Pressable>
+              </SmoothPress>
             ) : null}
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14 }}>
-            {CATEGORIES.map((item) => {
+            {CATEGORIES.map((item, index) => {
               const selected = category === item.value;
               return (
-                <Pressable
-                  key={item.label}
+                <Animated.View key={item.label} entering={FadeInRight.duration(380).delay(index * 35)}>
+                <SmoothPress
                   onPress={() => {
                     setCategory(item.value);
                     void search({ nextCategory: item.value });
@@ -137,11 +160,13 @@ export default function ExploreScreen() {
                   <Text style={{ fontSize: 12, fontWeight: "600", color: selected ? theme.brand : theme.ink, textAlign: "center" }}>
                     {item.label}
                   </Text>
-                </Pressable>
+                </SmoothPress>
+                </Animated.View>
               );
             })}
           </ScrollView>
 
+          <Animated.View entering={FadeInDown.duration(520)} style={bannerMotion}>
           <ScrollView
             horizontal
             pagingEnabled
@@ -160,7 +185,7 @@ export default function ExploreScreen() {
             {featured.map((item) => {
               const [from, to] = cover[item.category] ?? ["#94a3b8", "#475569"];
               return (
-                <Pressable
+                <SmoothPress
                   key={item.id}
                   onPress={() => openVenue(item)}
                   style={{ width: bannerWidth, height: 188, borderRadius: 22, overflow: "hidden", backgroundColor: to }}
@@ -174,10 +199,11 @@ export default function ExploreScreen() {
                     <Text style={{ color: "white", fontSize: 26, fontWeight: "800", marginTop: 4 }}>{item.name}</Text>
                     <Text style={{ color: "white", marginTop: 6, fontWeight: "600" }}>{item.available_tables} tables free tonight</Text>
                   </View>
-                </Pressable>
+                </SmoothPress>
               );
             })}
           </ScrollView>
+          </Animated.View>
 
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <TextInput
@@ -240,10 +266,11 @@ export default function ExploreScreen() {
           </View>
         </View>
       }
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const [from, to] = cover[item.category] ?? ["#94a3b8", "#475569"];
         return (
-          <Pressable
+          <Animated.View entering={FadeInDown.duration(420).delay(Math.min(index, 8) * 45)}>
+          <SmoothPress
             onPress={() => openVenue(item)}
             style={{ marginHorizontal: 16, backgroundColor: "white", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line }}
           >
@@ -257,7 +284,8 @@ export default function ExploreScreen() {
               </Text>
               <Text style={{ color: theme.green, fontWeight: "700", marginTop: 4 }}>{item.available_tables} tables free</Text>
             </View>
-          </Pressable>
+          </SmoothPress>
+          </Animated.View>
         );
       }}
       ListEmptyComponent={
@@ -269,7 +297,7 @@ export default function ExploreScreen() {
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <SmoothPress
       onPress={onPress}
       style={{
         paddingHorizontal: 12,
@@ -281,18 +309,18 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       }}
     >
       <Text style={{ color: on ? "white" : theme.ink, fontWeight: "600" }}>{label}</Text>
-    </Pressable>
+    </SmoothPress>
   );
 }
 
 function Step({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable
+    <SmoothPress
       onPress={onPress}
       style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#e2e8f0", alignItems: "center", justifyContent: "center" }}
     >
       <Text style={{ fontSize: 20, fontWeight: "700", color: theme.ink }}>{label}</Text>
-    </Pressable>
+    </SmoothPress>
   );
 }
 

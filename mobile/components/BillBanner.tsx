@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import Animated, { FadeInUp } from "react-native-reanimated";
+import { SmoothPress } from "@/components/SmoothPress";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { euros } from "@/lib/format";
@@ -29,14 +31,13 @@ export function BillBanner() {
   if (!bill) return null;
 
   return (
-    <Pressable
+    <Animated.View
+      entering={FadeInUp.duration(420)}
+      style={{ position: "absolute", left: 16, right: 16, bottom: 88, zIndex: 20 }}
+    >
+    <SmoothPress
       onPress={() => router.push(`/booking/${bill.reservation_id}`)}
       style={{
-        position: "absolute",
-        left: 16,
-        right: 16,
-        bottom: 88,
-        zIndex: 20,
         backgroundColor: theme.ink,
         borderRadius: 18,
         padding: 14,
@@ -52,6 +53,7 @@ export function BillBanner() {
       <View style={{ backgroundColor: "white", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
         <Text style={{ fontWeight: "700", color: theme.ink }}>Pay</Text>
       </View>
-    </Pressable>
+    </SmoothPress>
+    </Animated.View>
   );
 }
