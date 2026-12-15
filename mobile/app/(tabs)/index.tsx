@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Dimensions, Image, ScrollView, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dimensions, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import Animated, {
   Extrapolation,
@@ -45,7 +44,6 @@ const bannerWidth = screenWidth - 32;
 
 export default function ExploreScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const today = new Date();
   const days = [0, 1, 2].map((offset) => addDays(today, offset));
@@ -114,16 +112,10 @@ export default function ExploreScreen() {
       onScroll={onScroll}
       scrollEventThrottle={16}
       decelerationRate="normal"
-      contentContainerStyle={{ paddingBottom: 120, paddingTop: insets.top, gap: 12 }}
+      contentContainerStyle={{ paddingBottom: 120, gap: 12 }}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 8 }}>
-          <View style={{ paddingHorizontal: 16, paddingTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Image
-              source={require("../../assets/images/logo.png")}
-              accessibilityLabel="DineSpot"
-              style={{ width: 132, height: 122 }}
-              resizeMode="contain"
-            />
+          <View style={{ paddingHorizontal: 16, paddingTop: 4, flexDirection: "row", alignItems: "center", justifyContent: "flex-end" }}>
             {!session ? (
               <SmoothPress onPress={() => router.push("/login")}>
                 <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign in</Text>
