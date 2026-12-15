@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Browsers ask for /favicon.ico regardless of the declared SVG icon.
   async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
+    return [{ source: "/favicon.ico", destination: "/icons/icon-192.png" }];
   },
   turbopack: {
     rules: {
