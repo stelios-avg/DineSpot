@@ -33,6 +33,13 @@ export async function proxy(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims);
 
   const { pathname, search } = request.nextUrl;
+  // Guests book in the phone app. The website is each restaurant's own dashboard.
+  if (pathname === "/reservations" || pathname.startsWith("/reservations/") || pathname.startsWith("/venues")) {
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    home.search = "";
+    return NextResponse.redirect(home);
+  }
   if (!isSignedIn && SIGNED_IN_ONLY.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
