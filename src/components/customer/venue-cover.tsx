@@ -1,14 +1,14 @@
 import { cn } from "@/lib/cn";
 
 const GRADIENTS: Record<string, string> = {
-  Mediterranean: "from-sky-400 to-indigo-500",
+  Mediterranean: "from-[#f85030] to-[#08b0d0]",
   Seafood: "from-cyan-400 to-blue-600",
   Italian: "from-rose-400 to-orange-400",
   Steakhouse: "from-stone-600 to-red-800",
   Asian: "from-fuchsia-500 to-rose-500",
   Meze: "from-amber-400 to-orange-600",
   "Cafe & Brunch": "from-yellow-300 to-amber-500",
-  "Bar & Cocktails": "from-violet-500 to-indigo-800",
+  "Bar & Cocktails": "from-[#101828] to-[#08b0d0]",
 };
 
 /** Cover image when the venue has one, otherwise a category-coloured placeholder. */

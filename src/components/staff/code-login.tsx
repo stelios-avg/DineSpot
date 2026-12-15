@@ -7,8 +7,8 @@ export function StaffCodeLogin({ error }: { error?: string | null }) {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-md">
-        <p className="text-sm font-semibold tracking-wide text-brand-700 uppercase">DineSpot</p>
-        <h1 className="mt-2 text-3xl font-semibold text-slate-900">Restaurant dashboard</h1>
+        <img src="/brand/logo.png" alt="DineSpot" className="h-28 w-auto" />
+        <h1 className="mt-4 text-3xl font-semibold text-slate-900">Restaurant dashboard</h1>
         <p className="mt-2 text-sm text-slate-600">
           Each restaurant has its own code. Enter it to see and manage only your reservations.
         </p>
@@ -41,7 +41,7 @@ export function StaffCodeLogin({ error }: { error?: string | null }) {
           </p>
           <Link
             href="/login?next=/admin"
-            className="mt-3 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+            className="mt-3 inline-flex h-11 items-center justify-center rounded-xl bg-[#101828] px-4 text-sm font-semibold text-white hover:bg-[#1c2740]"
           >
             Open my control panel
           </Link>

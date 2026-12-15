@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase, supabaseConfigError } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -39,19 +39,12 @@ export default function LoginScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 72, gap: 16 }} keyboardShouldPersistTaps="handled">
-      <View
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: 16,
-          backgroundColor: theme.brand,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text style={{ color: "white", fontSize: 26, fontWeight: "800" }}>D</Text>
-      </View>
-      <Text style={{ fontSize: 32, fontWeight: "800", color: theme.ink }}>DineSpot</Text>
+      <Image
+        source={require("../assets/images/logo.png")}
+        accessibilityLabel="DineSpot"
+        style={{ width: 168, height: 156 }}
+        resizeMode="contain"
+      />
       <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 22 }}>
         Browsing is open. Sign in only when you want to book a table or pay a bill.
       </Text>
