@@ -15,7 +15,7 @@ import {
   fetchTransactionsForReservations,
   type BoardReservation,
 } from "@/lib/queries";
-import { timeInTz } from "@/lib/time";
+import { dateInTz, formatDateLabel, timeInTz } from "@/lib/time";
 import type { FloorTable, TableZone, TerminalReader, Transaction, Venue, VenueAccount } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -32,15 +32,6 @@ type Props = {
   readers: TerminalReader[];
   paymentsMode: "stripe" | "simulated" | "disabled";
 };
-
-function minutesBetween(from: Date, to: Date): number {
-  return Math.round((to.getTime() - from.getTime()) / 60_000);
-}
-
-function elapsedLabel(minutes: number): string {
-  if (minutes < 60) return `${Math.max(0, minutes)} min`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}`;
-}
 
 export function LiveBoard({
   venue,
@@ -139,7 +130,8 @@ export function LiveBoard({
     if (state.status === "occupied") {
       if (state.bill?.status === "requested") return "Bill sent";
       if (state.bill?.status === "processing") return "Paying…";
-      return guestLabel(state.reservation).split(" ")[0].slice(0, 10);
+      const name = guestLabel(state.reservation).split(" ")[0].slice(0, 10);
+      return `${name} · ${state.reservation.party_size}`;
     }
     if (state.status === "reserved") {
       const time = timeInTz(state.reservation.reservation_time, venue.timezone);
@@ -305,10 +297,8 @@ export function LiveBoard({
                           </span>
                           <span className="flex items-center gap-1 text-xs text-slate-500">
                             <Clock className="size-3" />
-                            {elapsedLabel(
-                              minutesBetween(new Date(reservation.seated_at ?? reservation.reservation_time), now),
-                            )}{" "}
-                            · {reservation.party_size} guests
+                            {formatDateLabel(dateInTz(new Date(reservation.reservation_time), venue.timezone))} ·{" "}
+                            {timeInTz(reservation.reservation_time, venue.timezone)}
                           </span>
                         </span>
                         {bill && (
