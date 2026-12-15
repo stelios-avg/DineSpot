@@ -50,7 +50,7 @@ Set `DEMO_PASSWORD` in `.env.local` before seeding. That password is not part of
 |---|---|---|
 | Guest | `maria@demo.dinespot.app` | `/` |
 | Venue owner (Clasico All Day Bar) | `owner@demo.dinespot.app` | `/merchant` |
-| Platform owner | `admin@demo.dinespot.app` | `/admin` |
+| Control panel | the owner's own account | `/admin` |
 
 To see the bill arrive in real time, open the venue owner on a tablet-sized window and Maria on
 a phone-sized one: Maria has a table at Clasico All Day Bar, the owner closes it with "Send bill to guest".

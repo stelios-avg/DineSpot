@@ -10,7 +10,6 @@ import { theme } from "@/lib/theme";
 const DEMOS = [
   { label: "Guest", email: "maria@demo.dinespot.app", detail: "Books a table and pays the bill" },
   { label: "Venue", email: "owner@demo.dinespot.app", detail: "Clasico All Day Bar" },
-  { label: "Platform", email: "admin@demo.dinespot.app", detail: "Every venue, on the web" },
 ];
 
 export default function LoginScreen() {
