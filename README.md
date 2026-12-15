@@ -65,7 +65,7 @@ update public.users set role = 'super_admin' where email = 'you@example.com';
 
 ## Phone app
 
-The guest side is also a phone app in `mobile/` (Expo). Venue staff and the platform owner stay on the website. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
+The guest side is also a phone app in `mobile/` (Expo). Browsing venues and floor plans does not require an account. Signing in is only for booking, paying, and seeing your own reservations. Venue staff and the platform owner stay on the website. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
 
 ```bash
 cd mobile

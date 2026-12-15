@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { addDays, dayLabel, isoDate } from "@/lib/format";
 import { cover, theme } from "@/lib/theme";
 
@@ -19,6 +20,7 @@ const TIMES = ["13:00", "17:00", "19:00", "20:00", "21:00"];
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const { session } = useAuth();
   const today = new Date();
   const days = [0, 1, 2].map((offset) => addDays(today, offset));
   const [query, setQuery] = useState("");
@@ -59,7 +61,14 @@ export default function ExploreScreen() {
       contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 120 }}
       ListHeaderComponent={
         <View style={{ gap: 12, marginBottom: 8 }}>
-          <Text style={{ fontSize: 28, fontWeight: "800", color: theme.ink }}>Book a table</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ fontSize: 28, fontWeight: "800", color: theme.ink }}>Book a table</Text>
+            {!session ? (
+              <Pressable onPress={() => router.push("/login")}>
+                <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign in</Text>
+              </Pressable>
+            ) : null}
+          </View>
           <TextInput
             placeholder="Restaurant or cuisine"
             placeholderTextColor={theme.muted}

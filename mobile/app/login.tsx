@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { Redirect } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase, supabaseConfigError } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
 import { theme } from "@/lib/theme";
@@ -13,12 +13,18 @@ const DEMOS = [
 
 export default function LoginScreen() {
   const { session, ready } = useAuth();
+  const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(supabaseConfigError);
   const [pending, setPending] = useState(false);
 
-  if (ready && session) return <Redirect href="/(tabs)" />;
+  useEffect(() => {
+    if (!ready || !session) return;
+    const destination = typeof next === "string" && next.startsWith("/") ? next : "/(tabs)";
+    router.replace(destination as "/(tabs)");
+  }, [ready, session, next, router]);
 
   async function signIn() {
     setPending(true);
@@ -47,7 +53,7 @@ export default function LoginScreen() {
       </View>
       <Text style={{ fontSize: 32, fontWeight: "800", color: theme.ink }}>DineSpot</Text>
       <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 22 }}>
-        Pick the exact table you want, then pay the bill from your phone.
+        Browsing is open. Sign in only when you want to book a table or pay a bill.
       </Text>
 
       <Text style={{ marginTop: 8, fontWeight: "600", color: theme.ink }}>Email</Text>
@@ -74,6 +80,12 @@ export default function LoginScreen() {
         }}
       >
         <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>{pending ? "Signing in…" : "Sign in"}</Text>
+      </Pressable>
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+        style={{ alignItems: "center", paddingVertical: 8 }}
+      >
+        <Text style={{ color: theme.brand, fontWeight: "700" }}>Continue without an account</Text>
       </Pressable>
 
       <Text style={{ marginTop: 12, fontWeight: "700", color: theme.ink }}>Demo accounts</Text>
