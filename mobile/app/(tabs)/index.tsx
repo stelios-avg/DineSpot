@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { Dimensions, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +17,20 @@ type Venue = {
 };
 
 const TIMES = ["13:00", "17:00", "19:00", "20:00", "21:00"];
+const CATEGORIES: { label: string; emoji: string; value: string | null }[] = [
+  { label: "All", emoji: "✨", value: null },
+  { label: "Seafood", emoji: "🐟", value: "Seafood" },
+  { label: "Mediterranean", emoji: "🥗", value: "Mediterranean" },
+  { label: "Italian", emoji: "🍝", value: "Italian" },
+  { label: "Steak", emoji: "🥩", value: "Steakhouse" },
+  { label: "Asian", emoji: "🍜", value: "Asian" },
+  { label: "Meze", emoji: "🫒", value: "Meze" },
+  { label: "Cafe", emoji: "☕", value: "Cafe & Brunch" },
+  { label: "Bar", emoji: "🍸", value: "Bar & Cocktails" },
+];
+
+const screenWidth = Dimensions.get("window").width;
+const bannerWidth = screenWidth - 32;
 
 export default function ExploreScreen() {
   const router = useRouter();
@@ -27,11 +41,18 @@ export default function ExploreScreen() {
   const [day, setDay] = useState(0);
   const [time, setTime] = useState("19:00");
   const [party, setParty] = useState(2);
+  const [category, setCategory] = useState<string | null>(null);
+  const [featured, setFeatured] = useState<Venue[]>([]);
   const [venues, setVenues] = useState<Venue[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function search(nextDay = day, nextTime = time, nextParty = party, nextQuery = query) {
+  async function search(options?: { nextDay?: number; nextTime?: string; nextParty?: number; nextQuery?: string; nextCategory?: string | null }) {
+    const nextDay = options?.nextDay ?? day;
+    const nextTime = options?.nextTime ?? time;
+    const nextParty = options?.nextParty ?? party;
+    const nextQuery = options?.nextQuery ?? query;
+    const nextCategory = options?.nextCategory === undefined ? category : options.nextCategory;
     setPending(true);
     setError(null);
     const { data, error: searchError } = await supabase.rpc("search_venues", {
@@ -39,13 +60,16 @@ export default function ExploreScreen() {
       p_time: `${nextTime}:00`,
       p_party_size: nextParty,
       p_query: nextQuery.trim() || null,
+      p_category: nextCategory,
     });
     setPending(false);
     if (searchError) {
       setError(searchError.message);
       return;
     }
-    setVenues((data as Venue[]) ?? []);
+    const rows = (data as Venue[]) ?? [];
+    setVenues(rows);
+    if (!nextCategory && !nextQuery.trim()) setFeatured(rows.slice(0, 4));
   }
 
   useEffect(() => {
@@ -54,89 +78,183 @@ export default function ExploreScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function openVenue(item: Venue) {
+    router.push({
+      pathname: "/venue/[id]",
+      params: { id: item.id, date: isoDate(days[day]), time, party: String(party), name: item.name },
+    });
+  }
+
   return (
     <FlatList
       data={venues ?? []}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 120 }}
+      contentContainerStyle={{ paddingBottom: 120, gap: 12 }}
       ListHeaderComponent={
-        <View style={{ gap: 12, marginBottom: 8 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 28, fontWeight: "800", color: theme.ink }}>Book a table</Text>
+        <View style={{ gap: 16, marginBottom: 8 }}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ fontSize: 22, fontWeight: "800", color: theme.ink }}>Book a table</Text>
             {!session ? (
               <Pressable onPress={() => router.push("/login")}>
                 <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign in</Text>
               </Pressable>
             ) : null}
           </View>
-          <TextInput
-            placeholder="Restaurant or cuisine"
-            placeholderTextColor={theme.muted}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => void search()}
-            style={field}
-          />
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {days.map((date, index) => (
-              <Chip key={isoDate(date)} label={dayLabel(date, today)} on={day === index} onPress={() => setDay(index)} />
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-            {TIMES.map((slot) => (
-              <Chip key={slot} label={slot} on={time === slot} onPress={() => setTime(slot)} />
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontWeight: "700", color: theme.ink }}>{party} guests</Text>
-            <View style={{ flexDirection: "row", gap: 8 }}>
-              <Step label="−" onPress={() => setParty((value) => Math.max(1, value - 1))} />
-              <Step label="+" onPress={() => setParty((value) => Math.min(12, value + 1))} />
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 14 }}>
+            {CATEGORIES.map((item) => {
+              const selected = category === item.value;
+              return (
+                <Pressable
+                  key={item.label}
+                  onPress={() => {
+                    setCategory(item.value);
+                    void search({ nextCategory: item.value });
+                  }}
+                  style={{ width: 72, alignItems: "center", gap: 6 }}
+                >
+                  <View
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 18,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: selected ? "#ffe0d8" : "#f1f5f9",
+                      borderWidth: selected ? 2 : 0,
+                      borderColor: theme.brand,
+                    }}
+                  >
+                    <Text style={{ fontSize: 28 }}>{item.emoji}</Text>
+                  </View>
+                  <Text style={{ fontSize: 12, fontWeight: "600", color: selected ? theme.brand : theme.ink, textAlign: "center" }}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={bannerWidth + 12}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+          >
+            <View style={{ width: bannerWidth, height: 188, borderRadius: 22, overflow: "hidden", backgroundColor: theme.brand }}>
+              <View style={{ position: "absolute", right: -20, top: -10, width: 140, height: 220, backgroundColor: "#08b0d0", borderTopLeftRadius: 80 }} />
+              <View style={{ flex: 1, padding: 20, justifyContent: "flex-end" }}>
+                <Text style={{ color: "white", fontSize: 26, fontWeight: "800", lineHeight: 30 }}>Book the exact{"\n"}table you want</Text>
+                <Text style={{ color: "white", marginTop: 8, fontWeight: "600" }}>Free to reserve. Pay from your phone.</Text>
+              </View>
             </View>
+            {featured.map((item) => {
+              const [from, to] = cover[item.category] ?? ["#94a3b8", "#475569"];
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => openVenue(item)}
+                  style={{ width: bannerWidth, height: 188, borderRadius: 22, overflow: "hidden", backgroundColor: to }}
+                >
+                  <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: from, opacity: 0.88 }} />
+                  <Text style={{ position: "absolute", right: 16, bottom: -18, color: "white", fontSize: 92, fontWeight: "900", opacity: 0.18 }}>
+                    {item.name.slice(0, 1)}
+                  </Text>
+                  <View style={{ flex: 1, padding: 20, justifyContent: "flex-end" }}>
+                    <Text style={{ color: "white", fontSize: 13, fontWeight: "700" }}>{item.category} · {item.city}</Text>
+                    <Text style={{ color: "white", fontSize: 26, fontWeight: "800", marginTop: 4 }}>{item.name}</Text>
+                    <Text style={{ color: "white", marginTop: 6, fontWeight: "600" }}>{item.available_tables} tables free tonight</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={{ paddingHorizontal: 16, gap: 10 }}>
+            <TextInput
+              placeholder="Restaurant or cuisine"
+              placeholderTextColor={theme.muted}
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => void search()}
+              style={field}
+            />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {days.map((date, index) => (
+                <Chip
+                  key={isoDate(date)}
+                  label={dayLabel(date, today)}
+                  on={day === index}
+                  onPress={() => {
+                    setDay(index);
+                    void search({ nextDay: index });
+                  }}
+                />
+              ))}
+              {TIMES.map((slot) => (
+                <Chip
+                  key={slot}
+                  label={slot}
+                  on={time === slot}
+                  onPress={() => {
+                    setTime(slot);
+                    void search({ nextTime: slot });
+                  }}
+                />
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ fontWeight: "700", color: theme.ink }}>{party} guests</Text>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <Step
+                  label="−"
+                  onPress={() => {
+                    const nextParty = Math.max(1, party - 1);
+                    setParty(nextParty);
+                    void search({ nextParty });
+                  }}
+                />
+                <Step
+                  label="+"
+                  onPress={() => {
+                    const nextParty = Math.min(12, party + 1);
+                    setParty(nextParty);
+                    void search({ nextParty });
+                  }}
+                />
+              </View>
+            </View>
+            {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
+            <Text style={{ fontSize: 20, fontWeight: "800", color: theme.ink, marginTop: 4 }}>
+              {pending ? "Looking…" : category ? category : "Restaurants"}
+            </Text>
           </View>
-          <Pressable onPress={() => void search()} style={primary}>
-            <Text style={{ color: "white", fontWeight: "700" }}>{pending ? "Searching…" : "Search"}</Text>
-          </Pressable>
-          {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
-          {venues === null ? (
-            <Text style={{ color: theme.muted }}>Search to see which tables are free.</Text>
-          ) : (
-            <Text style={{ color: theme.muted }}>{venues.length} venues</Text>
-          )}
         </View>
       }
       renderItem={({ item }) => {
         const [from, to] = cover[item.category] ?? ["#94a3b8", "#475569"];
         return (
           <Pressable
-            onPress={() =>
-              router.push({
-                pathname: "/venue/[id]",
-                params: { id: item.id, date: isoDate(days[day]), time, party: String(party), name: item.name },
-              })
-            }
-            style={{ backgroundColor: "white", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line }}
+            onPress={() => openVenue(item)}
+            style={{ marginHorizontal: 16, backgroundColor: "white", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: theme.line }}
           >
-            <View style={{ height: 92, backgroundColor: to, justifyContent: "flex-end", padding: 14 }}>
+            <View style={{ height: 120, backgroundColor: to }}>
               <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: from, opacity: 0.85 }} />
-              <Text style={{ color: "white", fontSize: 42, fontWeight: "900", opacity: 0.25, position: "absolute", right: 12, bottom: -8 }}>
-                {item.name.slice(0, 1)}
-              </Text>
             </View>
             <View style={{ padding: 14, gap: 4 }}>
               <Text style={{ fontSize: 18, fontWeight: "800", color: theme.ink }}>{item.name}</Text>
               <Text style={{ color: theme.muted }}>
                 {item.category} · {item.city}
               </Text>
-              <Text style={{ color: theme.green, fontWeight: "700", marginTop: 4 }}>
-                {item.available_tables} tables free
-              </Text>
+              <Text style={{ color: theme.green, fontWeight: "700", marginTop: 4 }}>{item.available_tables} tables free</Text>
             </View>
           </Pressable>
         );
       }}
       ListEmptyComponent={
-        venues ? <Text style={{ color: theme.muted, paddingVertical: 12 }}>No venues match that search.</Text> : undefined
+        venues ? <Text style={{ color: theme.muted, paddingHorizontal: 16 }}>No venues match that search.</Text> : undefined
       }
     />
   );
@@ -180,11 +298,4 @@ const field = {
   paddingVertical: 12,
   fontSize: 16,
   color: theme.ink,
-};
-
-const primary = {
-  backgroundColor: theme.brand,
-  borderRadius: 14,
-  paddingVertical: 14,
-  alignItems: "center" as const,
 };
