@@ -10,8 +10,9 @@ split-payment engine on Stripe Connect.
   which also verifies that they attended.
 - **Restaurants** use the website, not the phone app. Each venue has its own login code. That code
   opens only that restaurant's dashboard: floor plan, live tables, and its reservations.
-- **The platform owner** sees every venue, each restaurant's code, GMV, commission earned, Stripe
-  Connect status and anomaly flags.
+- **You** open the control panel from the restaurant login page. It lists every venue, the code you
+  give that restaurant, and that restaurant's reservations. You can suspend a venue or replace its
+  code. GMV, commission and anomaly flags are on the same page.
 
 ## Stack
 

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -52,6 +53,10 @@ async function Dashboard() {
 
   return (
     <>
+      <PageHeader
+        title="All restaurants"
+        description="Every venue, its login code, its reservations and what it owes. This is your control panel, separate from the restaurant sites."
+      />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat
           label="Global GMV"
@@ -162,7 +167,9 @@ async function Dashboard() {
                 <tr key={venue.venue_id} className={venue.is_active ? undefined : "bg-slate-50 text-slate-400"}>
                   <td className="px-5 py-3">
                     <p className="flex items-center gap-2 font-medium text-slate-900">
-                      {venue.name}
+                      <Link href={`/admin/venues/${venue.venue_id}`} className="hover:text-brand-700">
+                        {venue.name}
+                      </Link>
                       {!venue.is_active && <Badge tone="red">Suspended</Badge>}
                     </p>
                     <p className="text-xs text-slate-500">

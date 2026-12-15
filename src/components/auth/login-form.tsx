@@ -45,8 +45,14 @@ export function LoginForm() {
   return (
     <div className="space-y-4">
       <Card className="p-6">
-        <h1 className="text-xl font-semibold text-slate-900">Welcome back</h1>
-        <p className="mt-1 text-sm text-slate-500">Sign in to manage your bookings or your venue.</p>
+        <h1 className="text-xl font-semibold text-slate-900">
+          {next?.startsWith("/admin") ? "Control panel" : "Welcome back"}
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          {next?.startsWith("/admin")
+            ? "Sign in to see every restaurant, its code and its reservations."
+            : "Sign in to manage your bookings or your venue."}
+        </p>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div>
             <Label htmlFor="email">Email</Label>

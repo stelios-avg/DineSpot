@@ -34,12 +34,18 @@ export function StaffCodeLogin({ error }: { error?: string | null }) {
             </Button>
           </form>
         </Card>
-        <p className="mt-5 text-center text-sm text-slate-500">
-          Platform owner?{" "}
-          <Link href="/login" className="font-semibold text-brand-600 hover:text-brand-700">
-            Sign in here
+        <Card className="mt-4 p-5">
+          <p className="font-semibold text-slate-900">You run every restaurant</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Open the control panel to see all venues, their codes and their reservations.
+          </p>
+          <Link
+            href="/login?next=/admin"
+            className="mt-3 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-700"
+          >
+            Open my control panel
           </Link>
-        </p>
+        </Card>
       </div>
     </div>
   );
