@@ -14,7 +14,7 @@ import Animated, {
 import { SmoothPress } from "@/components/SmoothPress";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
-import { addDays, dayLabel, isoDate } from "@/lib/format";
+import { isoDate } from "@/lib/format";
 import { cover, theme } from "@/lib/theme";
 
 type Venue = {
@@ -27,7 +27,6 @@ type Venue = {
   total_tables: number;
 };
 
-const TIMES = ["13:00", "17:00", "19:00", "20:00", "21:00"];
 const CATEGORIES: { label: string; emoji: string; value: string | null }[] = [
   { label: "All", emoji: "✨", value: null },
   { label: "Seafood", emoji: "🐟", value: "Seafood" },
@@ -47,11 +46,8 @@ export default function ExploreScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const today = new Date();
-  const days = [0, 1, 2].map((offset) => addDays(today, offset));
+  const today = isoDate(new Date());
   const [query, setQuery] = useState("");
-  const [day, setDay] = useState(0);
-  const [time, setTime] = useState("19:00");
   const [party, setParty] = useState(2);
   const [category, setCategory] = useState<string | null>(null);
   const [featured, setFeatured] = useState<Venue[]>([]);
@@ -69,17 +65,15 @@ export default function ExploreScreen() {
     ],
   }));
 
-  async function search(options?: { nextDay?: number; nextTime?: string; nextParty?: number; nextQuery?: string; nextCategory?: string | null }) {
-    const nextDay = options?.nextDay ?? day;
-    const nextTime = options?.nextTime ?? time;
+  async function search(options?: { nextParty?: number; nextQuery?: string; nextCategory?: string | null }) {
     const nextParty = options?.nextParty ?? party;
     const nextQuery = options?.nextQuery ?? query;
     const nextCategory = options?.nextCategory === undefined ? category : options.nextCategory;
     setPending(true);
     setError(null);
     const { data, error: searchError } = await supabase.rpc("search_venues", {
-      p_date: isoDate(days[nextDay]),
-      p_time: `${nextTime}:00`,
+      p_date: today,
+      p_time: "19:00:00",
       p_party_size: nextParty,
       p_query: nextQuery.trim() || null,
       p_category: nextCategory,
@@ -103,7 +97,7 @@ export default function ExploreScreen() {
   function openVenue(item: Venue) {
     router.push({
       pathname: "/venue/[id]",
-      params: { id: item.id, date: isoDate(days[day]), time, party: String(party), name: item.name },
+      params: { id: item.id, date: today, time: "19:00", party: String(party), name: item.name },
     });
   }
 
@@ -214,30 +208,6 @@ export default function ExploreScreen() {
               onSubmitEditing={() => void search()}
               style={field}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {days.map((date, index) => (
-                <Chip
-                  key={isoDate(date)}
-                  label={dayLabel(date, today)}
-                  on={day === index}
-                  onPress={() => {
-                    setDay(index);
-                    void search({ nextDay: index });
-                  }}
-                />
-              ))}
-              {TIMES.map((slot) => (
-                <Chip
-                  key={slot}
-                  label={slot}
-                  on={time === slot}
-                  onPress={() => {
-                    setTime(slot);
-                    void search({ nextTime: slot });
-                  }}
-                />
-              ))}
-            </ScrollView>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
               <Text style={{ fontWeight: "700", color: theme.ink }}>{party} guests</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
@@ -292,24 +262,6 @@ export default function ExploreScreen() {
         venues ? <Text style={{ color: theme.muted, paddingHorizontal: 16 }}>No venues match that search.</Text> : undefined
       }
     />
-  );
-}
-
-function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <SmoothPress
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 999,
-        backgroundColor: on ? theme.ink : "white",
-        borderWidth: 1,
-        borderColor: on ? theme.ink : theme.line,
-      }}
-    >
-      <Text style={{ color: on ? "white" : theme.ink, fontWeight: "600" }}>{label}</Text>
-    </SmoothPress>
   );
 }
 
