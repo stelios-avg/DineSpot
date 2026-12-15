@@ -33,6 +33,32 @@ export function addDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Monday-first month grid. Empty cells pad the first and last week. */
+export function calendarMonth(isoDate: string): { label: string; cells: (string | null)[] } {
+  const [year, month] = isoDate.split("-").map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const lead = (first.getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells: (string | null)[] = Array.from({ length: lead }, () => null);
+  for (let day = 1; day <= count; day += 1) {
+    cells.push(`${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
+  return { label, cells };
+}
+
+/** The same day in another month, clamped when that month is shorter. */
+export function shiftMonth(isoDate: string, delta: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + delta, 1));
+  const days = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  const y = target.getUTCFullYear();
+  const m = String(target.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(Math.min(day, days)).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function formatDateLabel(isoDate: string, todayIso?: string): string {
   if (todayIso) {
     if (isoDate === todayIso) return "Today";
