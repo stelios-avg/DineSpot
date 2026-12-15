@@ -103,11 +103,14 @@ export async function seatBooking(
   daysAhead: number,
   time = "19:00",
 ) {
+  const { data: table, error: tableError } = await admin.from("floor_tables").select("capacity").eq("id", tableId).single();
+  if (tableError) throw tableError;
+  const party = table.capacity <= 2 ? table.capacity : Math.min(table.capacity, 4);
   const booked = await customer.client.rpc("book_table", {
     p_table_id: tableId,
     p_date: futureDate(daysAhead),
     p_time: time,
-    p_party_size: 2,
+    p_party_size: party,
   });
   if (booked.error) throw new Error(`book_table: ${booked.error.message}`);
   const seated = await merchant.client.rpc("seat_reservation", { p_reservation_id: booked.data.id });

@@ -1,5 +1,6 @@
 import { ScrollView, Text as RNText, View } from "react-native";
-import Svg, { G, Rect, Text } from "react-native-svg";
+import Svg, { G, Rect } from "react-native-svg";
+import { tableFitsParty } from "@/lib/booking-rules";
 
 export type FloorTable = {
   id: string;
@@ -60,13 +61,14 @@ export function FloorPlan({
   return (
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderRadius: 16 }}>
-        <Svg width={width} height={height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
+        <View style={{ width, height }}>
+          <Svg width={width} height={height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
           <Rect x={box.x} y={box.y} width={box.width} height={box.height} fill="#f8fafc" />
           {tables.map((table) => {
             const tone = statusOf(table);
             const colors = FILL[tone] ?? FILL.muted;
             const selected = table.id === selectedId;
-            const tappable = tone === "available" && table.capacity >= party;
+            const tappable = tone === "available" && tableFitsParty(table.capacity, party);
             return (
               <G
                 key={table.id}
@@ -83,30 +85,36 @@ export function FloorPlan({
                   stroke={selected ? "#f85030" : colors.stroke}
                   strokeWidth={selected ? 6 : 3}
                 />
-                <Text
-                  x={table.pos_x}
-                  y={table.pos_y - 2}
-                  fontSize={22}
-                  fontWeight="700"
-                  fill={colors.text}
-                  textAnchor="middle"
-                >
-                  {table.table_number}
-                </Text>
-                <Text
-                  x={table.pos_x}
-                  y={table.pos_y + 18}
-                  fontSize={13}
-                  fontWeight="600"
-                  fill={colors.text}
-                  textAnchor="middle"
-                >
-                  {table.capacity} seats
-                </Text>
               </G>
             );
           })}
-        </Svg>
+          </Svg>
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width, height }}>
+          {tables.map((table) => {
+            const tone = statusOf(table);
+            const colors = FILL[tone] ?? FILL.muted;
+            const labelWidth = Math.max(44, table.width * scale);
+            const labelHeight = Math.max(36, table.height * scale);
+            return (
+              <View
+                key={table.id}
+                style={{
+                  position: "absolute",
+                  left: (table.pos_x - box.x) * scale - labelWidth / 2,
+                  top: (table.pos_y - box.y) * scale - labelHeight / 2,
+                  width: labelWidth,
+                  height: labelHeight,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <RNText style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>{table.table_number}</RNText>
+                <RNText style={{ color: colors.text, fontSize: 11, fontWeight: "600" }}>{table.capacity} seats</RNText>
+              </View>
+            );
+          })}
+          </View>
+        </View>
       </ScrollView>
       <RNText style={{ marginTop: 8, textAlign: "center", color: "#64748b", fontSize: 12 }}>
         Swipe the map sideways to see every table

@@ -4,6 +4,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
+import { SESSION_COOKIE } from "./session";
 
 /** Supabase client for a phone-app request that sends `Authorization: Bearer <access token>`. */
 export function createBearerClient(accessToken: string) {
@@ -28,6 +29,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      cookieOptions: { name: SESSION_COOKIE },
       cookies: {
         getAll() {
           return cookieStore.getAll();

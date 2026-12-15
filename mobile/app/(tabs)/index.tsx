@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dimensions, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Dimensions, FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -34,6 +35,7 @@ const bannerWidth = screenWidth - 32;
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const today = new Date();
   const days = [0, 1, 2].map((offset) => addDays(today, offset));
@@ -89,11 +91,16 @@ export default function ExploreScreen() {
     <FlatList
       data={venues ?? []}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={{ paddingBottom: 120, gap: 12 }}
+      contentContainerStyle={{ paddingBottom: 120, paddingTop: insets.top, gap: 12 }}
       ListHeaderComponent={
         <View style={{ gap: 16, marginBottom: 8 }}>
           <View style={{ paddingHorizontal: 16, paddingTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontSize: 22, fontWeight: "800", color: theme.ink }}>Book a table</Text>
+            <Image
+              source={require("../../assets/images/logo.png")}
+              accessibilityLabel="DineSpot"
+              style={{ width: 132, height: 122 }}
+              resizeMode="contain"
+            />
             {!session ? (
               <Pressable onPress={() => router.push("/login")}>
                 <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign in</Text>

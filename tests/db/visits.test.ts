@@ -127,7 +127,7 @@ describe.skipIf(!available)("no-shows and post-visit verification", () => {
       p_table_id: tableId,
       p_date: futureDate(3),
       p_time: "19:00",
-      p_party_size: 2,
+      p_party_size: 4,
     });
     const early = await customer.client.rpc("submit_visit_feedback", {
       p_reservation_id: upcoming.data!.id,

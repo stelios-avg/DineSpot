@@ -13,9 +13,7 @@ import { destinationAfterAuth, safeNextPath } from "./redirects";
 export function LoginForm() {
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(searchParams.get("error"));
   const [pending, setPending] = useState<string | null>(null);
 
   async function signIn(credentials: { email: string; password: string }, key: string) {
@@ -39,7 +37,11 @@ export function LoginForm() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void signIn({ email, password }, "form");
+    const form = new FormData(event.currentTarget);
+    void signIn(
+      { email: String(form.get("email") ?? ""), password: String(form.get("password") ?? "") },
+      "form",
+    );
   }
 
   return (
@@ -53,27 +55,26 @@ export function LoginForm() {
             ? "Sign in to see every restaurant, its code and its reservations."
             : "Sign in to manage your bookings or your venue."}
         </p>
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <form action="/api/auth/login" method="post" onSubmit={onSubmit} className="mt-6 space-y-4">
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <div>
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              name="email"
               type="email"
               autoComplete="email"
               required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
             />
           </div>
           <div>
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
+              name="password"
               type="password"
               autoComplete="current-password"
               required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
             />
           </div>
           <FormError message={error} />
@@ -102,7 +103,8 @@ export function LoginForm() {
                 key={account.email}
                 type="button"
                 onClick={() => {
-                  setEmail(account.email);
+                  const field = document.getElementById("email");
+                  if (field instanceof HTMLInputElement) field.value = account.email;
                   setError(null);
                 }}
                 className="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left ring-1 ring-slate-200 ring-inset hover:bg-slate-50"

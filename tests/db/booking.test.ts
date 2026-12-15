@@ -40,9 +40,9 @@ describe.skipIf(!available)("booking", () => {
     });
 
   it("books a free table at no charge and holds it for the venue's table time", async () => {
-    const { data, error } = await book(alice, tableA, "19:00");
+    const { data, error } = await book(alice, tableA, "19:00", 4);
     expect(error).toBeNull();
-    expect(data).toMatchObject({ status: "confirmed", customer_id: alice.id, is_walk_in: false, party_size: 2 });
+    expect(data).toMatchObject({ status: "confirmed", customer_id: alice.id, is_walk_in: false, party_size: 4 });
     expect(Date.parse(data!.end_time) - Date.parse(data!.reservation_time)).toBe(120 * 60_000);
 
     const { data: transactions } = await admin.from("transactions").select("id").eq("reservation_id", data!.id);
@@ -62,7 +62,7 @@ describe.skipIf(!available)("booking", () => {
   });
 
   it("rejects a second booking that overlaps the same table", async () => {
-    const { error } = await book(bob, tableA, "20:30");
+    const { error } = await book(bob, tableA, "20:30", 4);
     expect(error?.message).toMatch(/just been taken/);
   });
 
@@ -74,7 +74,7 @@ describe.skipIf(!available)("booking", () => {
   });
 
   it("allows back-to-back bookings on the same table", async () => {
-    const { error } = await book(bob, tableA, "21:00");
+    const { error } = await book(bob, tableA, "21:00", 4);
     expect(error).toBeNull();
   });
 
@@ -101,12 +101,12 @@ describe.skipIf(!available)("booking", () => {
   });
 
   it("frees the table when the guest cancels, and only the guest or venue can cancel", async () => {
-    const { data: reservation } = await book(alice, tableA, "13:00", 2, 4);
+    const { data: reservation } = await book(alice, tableA, "13:00", 4, 4);
     expect((await bob.client.rpc("cancel_reservation", { p_reservation_id: reservation!.id })).error).not.toBeNull();
 
     const cancelled = await alice.client.rpc("cancel_reservation", { p_reservation_id: reservation!.id });
     expect(cancelled.data?.status).toBe("cancelled");
-    expect((await book(bob, tableA, "13:00", 2, 4)).error).toBeNull();
+    expect((await book(bob, tableA, "13:00", 4, 4)).error).toBeNull();
   });
 
   it("lists venues with live availability for the requested slot", async () => {
@@ -122,5 +122,16 @@ describe.skipIf(!available)("booking", () => {
 
     const forFour = await anon().rpc("search_venues", { p_date: futureDate(2), p_time: "19:30", p_party_size: 4 });
     expect(forFour.data!.find((row) => row.id === venueId)?.available_tables).toBe(0);
+  });
+
+  it("keeps a party of 1 or 2 on tables that seat at most 2", async () => {
+    expect((await book(bob, tableA, "18:00", 1, 7)).error?.message).toMatch(/up to 2 guests/);
+    expect((await book(bob, tableA, "18:00", 2, 7)).error?.message).toMatch(/up to 2 guests/);
+    expect((await book(bob, tableB, "18:00", 1, 7)).error).toBeNull();
+
+    const forTwo = await anon().rpc("search_venues", { p_date: futureDate(8), p_time: "18:00", p_party_size: 2 });
+    const forFour = await anon().rpc("search_venues", { p_date: futureDate(8), p_time: "18:00", p_party_size: 4 });
+    expect(forTwo.data!.find((row) => row.id === venueId)?.available_tables).toBe(1);
+    expect(forFour.data!.find((row) => row.id === venueId)?.available_tables).toBe(1);
   });
 });

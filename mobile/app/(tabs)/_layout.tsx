@@ -1,8 +1,19 @@
 import { Tabs } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { theme } from "@/lib/theme";
 import { BillBanner } from "@/components/BillBanner";
+
+function HeaderLogo() {
+  return (
+    <Image
+      source={require("../../assets/images/header-logo.png")}
+      accessibilityLabel="DineSpot"
+      style={{ width: 168, height: 40 }}
+      resizeMode="contain"
+    />
+  );
+}
 
 export default function TabLayout() {
   return (
@@ -12,6 +23,8 @@ export default function TabLayout() {
           headerStyle: { backgroundColor: theme.paper },
           headerShadowVisible: false,
           headerTintColor: theme.ink,
+          headerTitle: () => <HeaderLogo />,
+          headerTitleAlign: "left",
           tabBarActiveTintColor: theme.brand,
           tabBarInactiveTintColor: theme.muted,
           tabBarStyle: { backgroundColor: "white", borderTopColor: theme.line },
@@ -21,6 +34,7 @@ export default function TabLayout() {
           name="index"
           options={{
             title: "Explore",
+            headerShown: false,
             tabBarIcon: ({ color }) => (
               <SymbolView name={{ ios: "magnifyingglass", android: "search", web: "search" }} tintColor={color} size={24} />
             ),

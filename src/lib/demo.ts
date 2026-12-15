@@ -1,7 +1,7 @@
 /** Accounts created by `npm run seed` for local development. Their password is not in the app. */
 export const DEMO_ACCOUNTS = [
   { label: "Guest", description: "Maria — books tables and pays in-app", email: "maria@demo.dinespot.app" },
-  { label: "Venue", description: "Ammos Seaside Kitchen — floor plan, live floor, checkout", email: "owner@demo.dinespot.app" },
+  { label: "Venue", description: "Clasico All Day Bar — floor plan, live floor, checkout", email: "owner@demo.dinespot.app" },
   { label: "Platform owner", description: "GMV, commission and anomaly flags", email: "admin@demo.dinespot.app" },
 ] as const;
 
