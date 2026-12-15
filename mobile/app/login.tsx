@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, ScrollView, Text, TextInput, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { SmoothPress } from "@/components/SmoothPress";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase, supabaseConfigError } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -39,6 +41,7 @@ export default function LoginScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 72, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <Animated.View entering={FadeInDown.duration(480)} style={{ gap: 16 }}>
       <Image
         source={require("../assets/images/logo.png")}
         accessibilityLabel="DineSpot"
@@ -61,7 +64,7 @@ export default function LoginScreen() {
       <Text style={{ fontWeight: "600", color: theme.ink }}>Password</Text>
       <TextInput secureTextEntry value={password} onChangeText={setPassword} style={inputStyle} />
       {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
-      <Pressable
+      <SmoothPress
         onPress={() => void signIn()}
         disabled={pending || !email || !password}
         style={{
@@ -73,18 +76,18 @@ export default function LoginScreen() {
         }}
       >
         <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }}>{pending ? "Signing in…" : "Sign in"}</Text>
-      </Pressable>
-      <Pressable
+      </SmoothPress>
+      <SmoothPress
         onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
         style={{ alignItems: "center", paddingVertical: 8 }}
       >
         <Text style={{ color: theme.brand, fontWeight: "700" }}>Continue without an account</Text>
-      </Pressable>
+      </SmoothPress>
 
       <Text style={{ marginTop: 12, fontWeight: "700", color: theme.ink }}>Demo accounts</Text>
       <Text style={{ color: theme.muted, fontSize: 13 }}>Choosing one fills the email. Then enter your demo password.</Text>
       {DEMOS.map((account) => (
-        <Pressable
+        <SmoothPress
           key={account.email}
           onPress={() => setEmail(account.email)}
           style={{
@@ -97,8 +100,9 @@ export default function LoginScreen() {
         >
           <Text style={{ fontWeight: "700", color: theme.ink }}>{account.label}</Text>
           <Text style={{ color: theme.muted, marginTop: 2 }}>{account.detail}</Text>
-        </Pressable>
+        </SmoothPress>
       ))}
+      </Animated.View>
     </ScrollView>
   );
 }

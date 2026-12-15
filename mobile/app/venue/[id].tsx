@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { SmoothPress } from "@/components/SmoothPress";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth";
 import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
@@ -84,6 +86,7 @@ export default function VenueScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <Animated.View entering={FadeInDown.duration(420)} style={{ gap: 14 }}>
       <Text style={{ fontSize: 26, fontWeight: "800", color: theme.ink }}>{venueName}</Text>
       <Text style={{ color: theme.muted }}>
         {params.date} · {params.time} · {party} guests
@@ -93,7 +96,7 @@ export default function VenueScreen() {
       ) : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {(["indoor", "outdoor"] as const).map((item) => (
-          <Pressable
+          <SmoothPress
             key={item}
             onPress={() => {
               setZone(item);
@@ -111,7 +114,7 @@ export default function VenueScreen() {
             <Text style={{ color: zone === item ? "white" : theme.ink, fontWeight: "700", textTransform: "capitalize" }}>
               {item}
             </Text>
-          </Pressable>
+          </SmoothPress>
         ))}
       </View>
       <View style={{ flexDirection: "row", gap: 12 }}>
@@ -139,7 +142,7 @@ export default function VenueScreen() {
             style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 12, color: theme.ink }}
           />
           {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
-          <Pressable
+          <SmoothPress
             onPress={() => (session ? void book() : signInToBook())}
             disabled={pending}
             style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
@@ -147,11 +150,12 @@ export default function VenueScreen() {
             <Text style={{ color: "white", fontWeight: "700" }}>
               {pending ? "Booking…" : session ? "Book this table" : "Sign in to book"}
             </Text>
-          </Pressable>
+          </SmoothPress>
         </View>
       ) : (
         <Text style={{ color: theme.muted }}>Tap a green table to book it.</Text>
       )}
+      </Animated.View>
     </ScrollView>
   );
 }

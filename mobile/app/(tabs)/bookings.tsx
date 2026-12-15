@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { SmoothPress } from "@/components/SmoothPress";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth";
@@ -53,12 +55,12 @@ export default function BookingsScreen() {
         <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 22 }}>
           You can look around without an account. Sign in to see the tables you have booked.
         </Text>
-        <Pressable
+        <SmoothPress
           onPress={() => router.push("/login")}
           style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
         >
           <Text style={{ color: "white", fontWeight: "700" }}>Sign in</Text>
-        </Pressable>
+        </SmoothPress>
       </View>
     );
   }
@@ -68,23 +70,25 @@ export default function BookingsScreen() {
   }
 
   return (
-    <FlatList
+    <Animated.FlatList
       data={rows}
       keyExtractor={(item) => item.id}
+      scrollEventThrottle={16}
       contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 120 }}
       ListHeaderComponent={
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <Text style={{ fontSize: 28, fontWeight: "800", color: theme.ink }}>Bookings</Text>
-          <Pressable onPress={() => void signOut()}>
+          <SmoothPress onPress={() => void signOut()}>
             <Text style={{ color: theme.brand, fontWeight: "700" }}>Sign out</Text>
-          </Pressable>
+          </SmoothPress>
         </View>
       }
       ListEmptyComponent={<Text style={{ color: theme.muted }}>{error ?? "No bookings yet."}</Text>}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const disputed = item.status === "no_show" && item.customer_verified_visit === true;
         return (
-          <Pressable
+          <Animated.View entering={FadeInDown.duration(420).delay(Math.min(index, 8) * 40)}>
+          <SmoothPress
             onPress={() => router.push(`/booking/${item.id}`)}
             style={{ backgroundColor: "white", borderRadius: 16, padding: 14, borderWidth: 1, borderColor: theme.line, gap: 4 }}
           >
@@ -95,7 +99,8 @@ export default function BookingsScreen() {
             <Text style={{ color: disputed ? theme.amber : (TONE[item.status] ?? theme.muted), fontWeight: "700", marginTop: 4 }}>
               {disputed ? "No-show · disputed" : (STATUS_LABEL[item.status] ?? item.status)}
             </Text>
-          </Pressable>
+          </SmoothPress>
+          </Animated.View>
         );
       }}
     />

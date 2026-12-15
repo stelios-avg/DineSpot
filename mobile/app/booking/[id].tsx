@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
+import { SmoothPress } from "@/components/SmoothPress";
 import { useLocalSearchParams } from "expo-router";
 import { supabase, apiUrl } from "@/lib/supabase";
 import { euros, STATUS_LABEL, whenLabel } from "@/lib/format";
@@ -147,9 +148,9 @@ export default function BookingScreen() {
         <View style={{ backgroundColor: theme.ink, borderRadius: 18, padding: 16, gap: 10 }}>
           <Text style={{ color: "white", fontWeight: "800", fontSize: 18 }}>Bill {euros(bill.bill_amount)}</Text>
           <Text style={{ color: "#cbd5e1" }}>The restaurant sent this to your phone.</Text>
-          <Pressable onPress={() => void pay()} disabled={pending} style={payButton}>
+          <SmoothPress onPress={() => void pay()} disabled={pending} style={payButton}>
             <Text style={{ color: theme.ink, fontWeight: "800" }}>{pending ? "Paying…" : `Pay ${euros(bill.bill_amount)}`}</Text>
-          </Pressable>
+          </SmoothPress>
         </View>
       ) : null}
       {bill?.status === "paid" ? <Text style={{ color: theme.green, fontWeight: "700" }}>Paid {euros(bill.bill_amount)}</Text> : null}
@@ -162,9 +163,9 @@ export default function BookingScreen() {
           {reservation.status !== "no_show" ? (
             <View style={{ flexDirection: "row", gap: 8 }}>
               {[1, 2, 3, 4, 5].map((star) => (
-                <Pressable key={star} onPress={() => setRating(star)}>
+                <SmoothPress key={star} onPress={() => setRating(star)}>
                   <Text style={{ fontSize: 28, color: star <= rating ? "#f59e0b" : "#cbd5e1" }}>★</Text>
-                </Pressable>
+                </SmoothPress>
               ))}
             </View>
           ) : null}
@@ -175,16 +176,16 @@ export default function BookingScreen() {
             onChangeText={setComment}
             style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 12, color: theme.ink }}
           />
-          <Pressable onPress={() => void feedback(true)} disabled={pending} style={primary}>
+          <SmoothPress onPress={() => void feedback(true)} disabled={pending} style={primary}>
             <Text style={{ color: "white", fontWeight: "700" }}>
               {reservation.status === "no_show" ? "I was there" : "Send feedback"}
             </Text>
-          </Pressable>
-          <Pressable onPress={() => void feedback(false)} disabled={pending}>
+          </SmoothPress>
+          <SmoothPress onPress={() => void feedback(false)} disabled={pending}>
             <Text style={{ color: theme.muted, textAlign: "center" }}>
               {reservation.status === "no_show" ? "I didn't go" : "I didn't go"}
             </Text>
-          </Pressable>
+          </SmoothPress>
         </View>
       ) : null}
 
@@ -192,9 +193,9 @@ export default function BookingScreen() {
       {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
 
       {reservation.status === "confirmed" ? (
-        <Pressable onPress={() => void cancel()} disabled={pending}>
+        <SmoothPress onPress={() => void cancel()} disabled={pending}>
           <Text style={{ color: theme.red, fontWeight: "700", textAlign: "center" }}>Cancel booking</Text>
-        </Pressable>
+        </SmoothPress>
       ) : null}
     </ScrollView>
   );
