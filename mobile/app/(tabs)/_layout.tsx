@@ -34,7 +34,6 @@ export default function TabLayout() {
           name="index"
           options={{
             title: "Explore",
-            headerShown: false,
             tabBarIcon: ({ color }) => (
               <SymbolView name={{ ios: "magnifyingglass", android: "search", web: "search" }} tintColor={color} size={24} />
             ),

@@ -4,7 +4,7 @@
     "slug": "dinespot",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/dinespot-icon.png",
     "scheme": "dinespot",
     "userInterfaceStyle": "light",
     "ios": {
@@ -29,7 +29,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/dinespot-splash.png",
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
