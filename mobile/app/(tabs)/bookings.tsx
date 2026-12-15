@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/lib/auth";
 import { STATUS_LABEL, whenLabel } from "@/lib/format";
 import { theme } from "@/lib/theme";
 
@@ -25,6 +26,7 @@ const TONE: Record<string, string> = {
 
 export default function BookingsScreen() {
   const router = useRouter();
+  const { session, ready } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,9 +42,26 @@ export default function BookingsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load]),
+      if (session) void load();
+    }, [load, session]),
   );
+
+  if (ready && !session) {
+    return (
+      <View style={{ flex: 1, padding: 24, justifyContent: "center", gap: 12 }}>
+        <Text style={{ fontSize: 28, fontWeight: "800", color: theme.ink }}>Bookings</Text>
+        <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 22 }}>
+          You can look around without an account. Sign in to see the tables you have booked.
+        </Text>
+        <Pressable
+          onPress={() => router.push("/login")}
+          style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
+        >
+          <Text style={{ color: "white", fontWeight: "700" }}>Sign in</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   async function signOut() {
     await supabase.auth.signOut();

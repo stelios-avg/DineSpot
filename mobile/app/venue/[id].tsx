@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "@/lib/auth";
 import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
 import { supabase } from "@/lib/supabase";
 import { theme } from "@/lib/theme";
@@ -10,6 +11,7 @@ type Availability = { table_id: string; status: TableStatus };
 export default function VenueScreen() {
   const params = useLocalSearchParams<{ id: string; date: string; time: string; party: string; name?: string }>();
   const router = useRouter();
+  const { session } = useAuth();
   const party = Number(params.party ?? 2);
   const [tables, setTables] = useState<FloorTable[]>([]);
   const [availability, setAvailability] = useState<Record<string, TableStatus>>({});
@@ -50,7 +52,16 @@ export default function VenueScreen() {
     return status;
   }
 
+  function signInToBook() {
+    const next = `/venue/${params.id}?date=${params.date}&time=${params.time}&party=${party}&name=${encodeURIComponent(venueName)}`;
+    router.push({ pathname: "/login", params: { next } });
+  }
+
   async function book() {
+    if (!session) {
+      signInToBook();
+      return;
+    }
     if (!selected) return;
     setPending(true);
     setError(null);
@@ -124,8 +135,14 @@ export default function VenueScreen() {
             style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 12, color: theme.ink }}
           />
           {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
-          <Pressable onPress={() => void book()} disabled={pending} style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}>
-            <Text style={{ color: "white", fontWeight: "700" }}>{pending ? "Booking…" : "Book this table"}</Text>
+          <Pressable
+            onPress={() => (session ? void book() : signInToBook())}
+            disabled={pending}
+            style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
+          >
+            <Text style={{ color: "white", fontWeight: "700" }}>
+              {pending ? "Booking…" : session ? "Book this table" : "Sign in to book"}
+            </Text>
           </Pressable>
         </View>
       ) : (

@@ -1,15 +1,10 @@
-import { Redirect, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { View } from "react-native";
-import { useAuth } from "@/lib/auth";
 import { theme } from "@/lib/theme";
 import { BillBanner } from "@/components/BillBanner";
 
 export default function TabLayout() {
-  const { session, ready } = useAuth();
-  if (!ready) return <View style={{ flex: 1, backgroundColor: theme.paper }} />;
-  if (!session) return <Redirect href="/login" />;
-
   return (
     <View style={{ flex: 1 }}>
       <Tabs
