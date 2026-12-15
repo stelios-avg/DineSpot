@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, Stat } from "@/components/ui/card";
 import { EmptyState, PageHeader, Skeleton } from "@/components/ui/misc";
 import { PlatformSettingsForm } from "@/components/admin/platform-settings-form";
+import { AddRestaurant } from "@/components/admin/add-restaurant";
 import { StaffCodeCell } from "@/components/admin/staff-code";
 import { VenueActiveToggle } from "@/components/admin/venue-active-toggle";
 
@@ -143,6 +144,8 @@ async function Dashboard() {
           </div>
         </Card>
       </div>
+
+      <AddRestaurant />
 
       <Card className="mt-4">
         <CardHeader title="Venues" description={`${venues.length} onboarded`} />
