@@ -4,9 +4,11 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { SmoothPress } from "@/components/SmoothPress";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth";
+import { BookingWhen, bookingTimes } from "@/components/BookingWhen";
 import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
 import { supabase } from "@/lib/supabase";
 import { tableFitsParty } from "@/lib/booking-rules";
+import { isoDate } from "@/lib/format";
 import { theme } from "@/lib/theme";
 
 type Availability = { table_id: string; status: TableStatus };
@@ -16,6 +18,9 @@ export default function VenueScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const party = Number(params.party ?? 2);
+  const [date, setDate] = useState(typeof params.date === "string" ? params.date : isoDate(new Date()));
+  const [time, setTime] = useState((typeof params.time === "string" ? params.time : "19:00").slice(0, 5));
+  const [hours, setHours] = useState({ opens: "12:00", closes: "23:00" });
   const [tables, setTables] = useState<FloorTable[]>([]);
   const [availability, setAvailability] = useState<Record<string, TableStatus>>({});
   const [zone, setZone] = useState<"indoor" | "outdoor">("indoor");
@@ -27,21 +32,28 @@ export default function VenueScreen() {
 
   const load = useCallback(async () => {
     const [venue, floor, open] = await Promise.all([
-      supabase.from("venues").select("name").eq("id", params.id).maybeSingle(),
+      supabase.from("venues").select("name, opens_at, closes_at").eq("id", params.id).maybeSingle(),
       supabase.from("floor_tables").select("*").eq("venue_id", params.id).eq("is_active", true),
       supabase.rpc("get_table_availability", {
         p_venue_id: params.id,
-        p_date: params.date,
-        p_time: `${params.time}:00`,
+        p_date: date,
+        p_time: `${time}:00`,
       }),
     ]);
     if (venue.data?.name) setVenueName(venue.data.name);
+    if (venue.data?.opens_at && venue.data.closes_at) {
+      const opens = String(venue.data.opens_at).slice(0, 5);
+      const closes = String(venue.data.closes_at).slice(0, 5);
+      setHours({ opens, closes });
+      const slots = bookingTimes(opens, closes);
+      if (!slots.includes(time) && slots[0]) setTime(slots[0]);
+    }
     if (floor.error) setError(floor.error.message);
     setTables((floor.data as FloorTable[]) ?? []);
     const map: Record<string, TableStatus> = {};
     for (const row of (open.data as Availability[] | null) ?? []) map[row.table_id] = row.status;
     setAvailability(map);
-  }, [params.id, params.date, params.time]);
+  }, [params.id, date, time]);
 
   useEffect(() => {
     void load();
@@ -56,7 +68,7 @@ export default function VenueScreen() {
   }
 
   function signInToBook() {
-    const next = `/venue/${params.id}?date=${params.date}&time=${params.time}&party=${party}&name=${encodeURIComponent(venueName)}`;
+    const next = `/venue/${params.id}?date=${date}&time=${time}&party=${party}&name=${encodeURIComponent(venueName)}`;
     router.push({ pathname: "/login", params: { next } });
   }
 
@@ -70,8 +82,8 @@ export default function VenueScreen() {
     setError(null);
     const { data, error: bookError } = await supabase.rpc("book_table", {
       p_table_id: selected.id,
-      p_date: params.date,
-      p_time: `${params.time}:00`,
+      p_date: date,
+      p_time: `${time}:00`,
       p_party_size: party,
       p_notes: notes.trim() || null,
     });
@@ -88,9 +100,18 @@ export default function VenueScreen() {
     <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
       <Animated.View entering={FadeInDown.duration(420)} style={{ gap: 14 }}>
       <Text style={{ fontSize: 26, fontWeight: "800", color: theme.ink }}>{venueName}</Text>
-      <Text style={{ color: theme.muted }}>
-        {params.date} · {params.time} · {party} guests
-      </Text>
+      <Text style={{ color: theme.muted }}>{party} guests</Text>
+      <BookingWhen
+        date={date}
+        time={time}
+        opensAt={hours.opens}
+        closesAt={hours.closes}
+        onChange={(next) => {
+          if (next.date) setDate(next.date);
+          if (next.time) setTime(next.time);
+          setSelected(null);
+        }}
+      />
       {party <= 2 ? (
         <Text style={{ color: theme.muted }}>For 1 or 2 guests, only tables for up to 2 people.</Text>
       ) : null}
