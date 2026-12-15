@@ -121,7 +121,6 @@ async function createAccounts(): Promise<Record<string, string>> {
     if (error || !data.user) throw new Error(`create ${account.key}: ${error?.message}`);
     ids[account.key] = data.user.id;
   }
-  check(await db.from("users").update({ role: "super_admin" }).eq("id", ids.admin), "promote admin");
   return ids;
 }
 
@@ -661,7 +660,6 @@ async function main() {
   console.log("\nDemo accounts (password: the DEMO_PASSWORD value in .env.local)");
   console.log(`  Guest           maria@${DOMAIN}`);
   console.log(`  Venue           owner@${DOMAIN}   (Clasico All Day Bar)`);
-  console.log(`  Platform owner  admin@${DOMAIN}`);
 }
 
 main().catch((error) => {
