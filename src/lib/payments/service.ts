@@ -145,6 +145,79 @@ export async function cancelCheckout(actor: UserProfile, transactionId: string):
 // Guest side of option A
 // ---------------------------------------------------------------------------------------------
 
+/** An in-app bill opened from the secret link, or a 404. */
+async function getBillByToken(admin: Admin, token: string) {
+  if (!/^[0-9a-f]{32}$/.test(token)) throw new ApiError("Bill not found.", 404);
+  const { data } = await admin
+    .from("transactions")
+    .select("*, venue:venues!inner(name, stripe_account_id)")
+    .eq("pay_token", token)
+    .eq("payment_method", "in_app")
+    .maybeSingle();
+  if (!data) throw new ApiError("Bill not found.", 404);
+  return data;
+}
+
+/**
+ * Starts payment for a bill link. Signed-in guests and guests without an account use the same link.
+ * Simulation settles immediately when the guest confirms. Stripe returns a card session with no saved cards.
+ */
+export async function startGuestPayLink(token: string): Promise<
+  | { status: "paid" }
+  | { mode: "simulated"; amount: number; venueName: string }
+  | { mode: "stripe"; amount: number; venueName: string; clientSecret: string; publishableKey: string }
+> {
+  const mode = requireCardPayments();
+  const admin = createAdminClient();
+  const bill = await getBillByToken(admin, token);
+  if (bill.status === "paid") return { status: "paid" };
+  if (bill.status !== "requested") throw new ApiError("This bill is no longer waiting for payment.", 409);
+  if (mode === "simulated") return { mode, amount: bill.bill_amount, venueName: bill.venue.name };
+
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  if (!publishableKey || !bill.venue.stripe_account_id) throw new ApiError(NOT_CONFIGURED, 409);
+
+  const stripe = getStripe();
+  let intent = bill.stripe_payment_intent_id
+    ? await stripe.paymentIntents.retrieve(bill.stripe_payment_intent_id)
+    : null;
+  if (intent?.status === "succeeded") {
+    await admin.rpc("finalize_payment", { p_transaction_id: bill.id });
+    return { status: "paid" };
+  }
+  if (!intent || intent.status === "canceled") {
+    const idempotencyKey = intent ? `bill_${bill.id}_after_${intent.id}` : `bill_${bill.id}`;
+    intent = await stripe.paymentIntents.create(
+      {
+        ...destinationChargeParams(bill, bill.venue.stripe_account_id),
+        description: `Bill at ${bill.venue.name}`,
+        allowed_payment_method_types: ["card"],
+      },
+      { idempotencyKey },
+    );
+    await admin.from("transactions").update({ stripe_payment_intent_id: intent.id }).eq("id", bill.id);
+  }
+  if (!intent.client_secret) throw new ApiError("This bill can't be paid right now.", 409);
+  return {
+    mode,
+    amount: bill.bill_amount,
+    venueName: bill.venue.name,
+    clientSecret: intent.client_secret,
+    publishableKey,
+  };
+}
+
+/** Simulation only: the guest confirmed the bill link. */
+export async function settleGuestPayLink(token: string) {
+  if (paymentsMode() !== "simulated") throw new ApiError("Not found.", 404);
+  const admin = createAdminClient();
+  const bill = await getBillByToken(admin, token);
+  if (bill.status === "paid") return;
+  if (bill.status !== "requested") throw new ApiError("This bill is no longer waiting for payment.", 409);
+  const { error } = await admin.rpc("finalize_payment", { p_transaction_id: bill.id });
+  if (error) throw dbError(error);
+}
+
 /** The guest's own open in-app bill, or a 404. */
 async function getGuestBill(admin: Admin, customerId: string, transactionId: string) {
   const { data } = await admin
