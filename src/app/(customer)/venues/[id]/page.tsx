@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
-import { fetchFloorTables, fetchVenue } from "@/lib/queries";
+import { fetchFloorFixtures, fetchFloorTables, fetchVenue } from "@/lib/queries";
 import { dateInTz, defaultSearchSlot, isValidIsoDate, isValidTime } from "@/lib/time";
 import { Skeleton } from "@/components/ui/misc";
 import { VenueBooking } from "@/components/customer/venue-booking";
@@ -17,7 +17,10 @@ async function VenueContent({ params, searchParams }: Pick<PageProps<"/venues/[i
   const supabase = await createClient();
   const [venue, user] = await Promise.all([fetchVenue(supabase, id), getSessionUser()]);
   if (!venue) notFound();
-  const tables = await fetchFloorTables(supabase, venue.id);
+  const [tables, fixtures] = await Promise.all([
+    fetchFloorTables(supabase, venue.id),
+    fetchFloorFixtures(supabase, venue.id),
+  ]);
 
   const now = new Date();
   const fallback = defaultSearchSlot(now, venue.timezone);
@@ -30,6 +33,7 @@ async function VenueContent({ params, searchParams }: Pick<PageProps<"/venues/[i
     <VenueBooking
       venue={venue}
       initialTables={tables}
+      initialFixtures={fixtures}
       initialDate={date}
       initialTime={time}
       initialParty={Number.isInteger(party) && party >= 1 && party <= 20 ? party : 2}

@@ -5,7 +5,7 @@ import { SmoothPress } from "@/components/SmoothPress";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@/lib/auth";
 import { BookingWhen, bookingTimes } from "@/components/BookingWhen";
-import { FloorPlan, type FloorTable, type TableStatus } from "@/components/FloorPlan";
+import { FloorPlan, type FloorFixture, type FloorTable, type TableStatus } from "@/components/FloorPlan";
 import { supabase } from "@/lib/supabase";
 import { tableFitsParty } from "@/lib/booking-rules";
 import { isoDate } from "@/lib/format";
@@ -22,6 +22,7 @@ export default function VenueScreen() {
   const [time, setTime] = useState((typeof params.time === "string" ? params.time : "19:00").slice(0, 5));
   const [hours, setHours] = useState({ opens: "12:00", closes: "23:00" });
   const [tables, setTables] = useState<FloorTable[]>([]);
+  const [fixtures, setFixtures] = useState<FloorFixture[]>([]);
   const [availability, setAvailability] = useState<Record<string, TableStatus>>({});
   const [zone, setZone] = useState<"indoor" | "outdoor">("indoor");
   const [selected, setSelected] = useState<FloorTable | null>(null);
@@ -31,9 +32,10 @@ export default function VenueScreen() {
   const [venueName, setVenueName] = useState(params.name ?? "Venue");
 
   const load = useCallback(async () => {
-    const [venue, floor, open] = await Promise.all([
+    const [venue, floor, landmarks, open] = await Promise.all([
       supabase.from("venues").select("name, opens_at, closes_at").eq("id", params.id).maybeSingle(),
       supabase.from("floor_tables").select("*").eq("venue_id", params.id).eq("is_active", true),
+      supabase.from("floor_fixtures").select("*").eq("venue_id", params.id),
       supabase.rpc("get_table_availability", {
         p_venue_id: params.id,
         p_date: date,
@@ -50,6 +52,7 @@ export default function VenueScreen() {
     }
     if (floor.error) setError(floor.error.message);
     setTables((floor.data as FloorTable[]) ?? []);
+    setFixtures((landmarks.data as FloorFixture[]) ?? []);
     const map: Record<string, TableStatus> = {};
     for (const row of (open.data as Availability[] | null) ?? []) map[row.table_id] = row.status;
     setAvailability(map);
@@ -60,6 +63,7 @@ export default function VenueScreen() {
   }, [load]);
 
   const shown = tables.filter((table) => table.zone === zone);
+  const shownFixtures = fixtures.filter((fixture) => fixture.zone === zone);
 
   function statusOf(table: FloorTable): TableStatus | "muted" {
     const status = availability[table.id] ?? "available";
@@ -145,6 +149,7 @@ export default function VenueScreen() {
       </View>
       <FloorPlan
         tables={shown}
+        fixtures={shownFixtures}
         statusOf={statusOf}
         party={party}
         selectedId={selected?.id ?? null}

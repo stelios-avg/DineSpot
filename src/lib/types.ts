@@ -9,12 +9,14 @@ export type PaymentMethod = Enums["payment_method"];
 export type TransactionStatus = Enums["transaction_status"];
 export type TableShape = Enums["table_shape"];
 export type TableZone = Enums["table_zone"];
+export type FloorFixtureKind = Enums["floor_fixture_kind"];
 
 export type UserProfile = Pick<
   Tables["users"]["Row"],
   "id" | "name" | "email" | "phone" | "role" | "no_show_count"
 >;
 export type FloorTable = Tables["floor_tables"]["Row"];
+export type FloorFixture = Tables["floor_fixtures"]["Row"];
 export type Reservation = Tables["reservations"]["Row"];
 export type Transaction = Tables["transactions"]["Row"];
 export type CommissionLedgerEntry = Tables["commission_ledger"]["Row"];

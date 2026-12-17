@@ -9,9 +9,9 @@ import { useLiveRefresh } from "@/hooks/use-live-refresh";
 import { useNow } from "@/hooks/use-now";
 import { tableFitsParty } from "@/lib/booking-rules";
 import { errorMessage } from "@/lib/errors";
-import { fetchFloorTables } from "@/lib/queries";
+import { fetchFloorFixtures, fetchFloorTables } from "@/lib/queries";
 import { addDays, bookingSlots, dateInTz, formatDateLabel, timeInTz, trimSeconds } from "@/lib/time";
-import type { FloorTable, TableAvailability, TableZone, Venue } from "@/lib/types";
+import type { FloorFixture, FloorTable, TableAvailability, TableZone, Venue } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -26,18 +26,20 @@ import { VenueCover } from "./venue-cover";
 type Props = {
   venue: Venue;
   initialTables: FloorTable[];
+  initialFixtures: FloorFixture[];
   initialDate: string;
   initialTime: string;
   initialParty: number;
   isSignedIn: boolean;
 };
 
-export function VenueBooking({ venue, initialTables, initialDate, initialTime, initialParty, isSignedIn }: Props) {
+export function VenueBooking({ venue, initialTables, initialFixtures, initialDate, initialTime, initialParty, isSignedIn }: Props) {
   const router = useRouter();
   const now = useNow(60_000);
   const today = dateInTz(now, venue.timezone);
 
   const [tables, setTables] = useState(initialTables);
+  const [fixtures, setFixtures] = useState(initialFixtures);
   const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState(initialTime);
   const [party, setParty] = useState(initialParty);
@@ -84,7 +86,13 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
     `venue:${venue.id}`,
     async (event) => {
       if (event === "layout_changed") {
-        setTables(await fetchFloorTables(createClient(), venue.id));
+        const supabase = createClient();
+        const [nextTables, nextFixtures] = await Promise.all([
+          fetchFloorTables(supabase, venue.id),
+          fetchFloorFixtures(supabase, venue.id),
+        ]);
+        setTables(nextTables);
+        setFixtures(nextFixtures);
       }
       await loadAvailability();
     },
@@ -302,6 +310,7 @@ export function VenueBooking({ venue, initialTables, initialDate, initialTime, i
 
         <FloorCanvas
           tables={tables}
+          fixtures={fixtures}
           zone={zone}
           fit
           statusFor={statusFor}

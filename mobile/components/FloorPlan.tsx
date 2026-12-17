@@ -15,6 +15,24 @@ export type FloorTable = {
   zone: string;
 };
 
+export type FloorFixture = {
+  id: string;
+  kind: "tv" | "bar" | "entrance" | "restroom";
+  pos_x: number;
+  pos_y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  zone: string;
+};
+
+const FIXTURE_LABEL: Record<FloorFixture["kind"], string> = {
+  tv: "TV",
+  bar: "Bar",
+  entrance: "Door",
+  restroom: "WC",
+};
+
 export type TableStatus = "available" | "reserved" | "occupied";
 
 const FILL: Record<string, { fill: string; stroke: string; text: string }> = {
@@ -24,7 +42,7 @@ const FILL: Record<string, { fill: string; stroke: string; text: string }> = {
   muted: { fill: "#f1f5f9", stroke: "#cbd5e1", text: "#94a3b8" },
 };
 
-function fit(tables: FloorTable[]) {
+function fit(tables: Array<Pick<FloorTable, "pos_x" | "pos_y" | "width" | "height">>) {
   if (tables.length === 0) return { x: 0, y: 0, width: 1000, height: 700 };
   let minX = Infinity;
   let minY = Infinity;
@@ -42,18 +60,20 @@ function fit(tables: FloorTable[]) {
 
 export function FloorPlan({
   tables,
+  fixtures = [],
   statusOf,
   party,
   selectedId,
   onSelect,
 }: {
   tables: FloorTable[];
+  fixtures?: FloorFixture[];
   statusOf: (table: FloorTable) => TableStatus | "muted";
   party: number;
   selectedId: string | null;
   onSelect: (table: FloorTable) => void;
 }) {
-  const box = fit(tables);
+  const box = fit([...tables, ...fixtures]);
   const scale = 0.7;
   const width = Math.round(box.width * scale);
   const height = Math.round(box.height * scale);
@@ -64,6 +84,20 @@ export function FloorPlan({
         <View style={{ width, height }}>
           <Svg width={width} height={height} viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}>
           <Rect x={box.x} y={box.y} width={box.width} height={box.height} fill="#f8fafc" />
+          {fixtures.map((fixture) => (
+            <G key={fixture.id} transform={`rotate(${fixture.rotation} ${fixture.pos_x} ${fixture.pos_y})`}>
+              <Rect
+                x={fixture.pos_x - fixture.width / 2}
+                y={fixture.pos_y - fixture.height / 2}
+                width={fixture.width}
+                height={fixture.height}
+                rx={8}
+                fill="#e2e8f0"
+                stroke="#475569"
+                strokeWidth={2}
+              />
+            </G>
+          ))}
           {tables.map((table) => {
             const tone = statusOf(table);
             const colors = FILL[tone] ?? FILL.muted;
@@ -90,6 +124,22 @@ export function FloorPlan({
           })}
           </Svg>
           <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width, height }}>
+          {fixtures.map((fixture) => (
+            <View
+              key={fixture.id}
+              style={{
+                position: "absolute",
+                left: (fixture.pos_x - box.x) * scale - (fixture.width * scale) / 2,
+                top: (fixture.pos_y - box.y) * scale - (fixture.height * scale) / 2,
+                width: fixture.width * scale,
+                height: fixture.height * scale,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <RNText style={{ color: "#334155", fontSize: 11, fontWeight: "700" }}>{FIXTURE_LABEL[fixture.kind]}</RNText>
+            </View>
+          ))}
           {tables.map((table) => {
             const tone = statusOf(table);
             const colors = FILL[tone] ?? FILL.muted;

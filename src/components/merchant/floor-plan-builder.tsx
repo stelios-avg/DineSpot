@@ -5,14 +5,16 @@ import { Copy, Minus, Plus, RotateCw, Save, Trash2, TriangleAlert, Undo2 } from 
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
 import { errorMessage } from "@/lib/errors";
+import { FIXTURE_LABEL, FIXTURE_PRESETS } from "@/lib/fixtures";
 import { findFreeSpot, overlappingTableIds } from "@/lib/floor-geometry";
-import { fetchFloorTables } from "@/lib/queries";
-import type { FloorTable, TableShape as Shape, TableZone } from "@/lib/types";
+import { fetchFloorFixtures, fetchFloorTables } from "@/lib/queries";
+import type { FloorFixture, FloorTable, TableShape as Shape, TableZone } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormError, FormNotice, Input, Label } from "@/components/ui/field";
 import { PageHeader, Segmented } from "@/components/ui/misc";
 import { CANVAS_HEIGHT, CANVAS_WIDTH, FloorBackdrop } from "@/components/floor/floor-canvas";
+import { FixtureShape } from "@/components/floor/fixture-shape";
 import { TableShape } from "@/components/floor/table-shape";
 
 const GRID = 10;
@@ -32,8 +34,22 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const placeX = (value: number) => clamp(snap(value), EDGE, CANVAS_WIDTH - EDGE);
 const placeY = (value: number) => clamp(snap(value), EDGE, CANVAS_HEIGHT - EDGE);
 
+function placeFixture(fixture: FloorFixture, x: number, y: number) {
+  const turned = Math.abs(fixture.rotation / 90) % 2 === 1;
+  const halfWidth = (turned ? fixture.height : fixture.width) / 2;
+  const halfHeight = (turned ? fixture.width : fixture.height) / 2;
+  return {
+    pos_x: clamp(snap(x), halfWidth + 8, CANVAS_WIDTH - halfWidth - 8),
+    pos_y: clamp(snap(y), halfHeight + 8, CANVAS_HEIGHT - halfHeight - 8),
+  };
+}
+
 function serialise(tables: FloorTable[]): string {
   return JSON.stringify([...tables].sort((a, b) => a.id.localeCompare(b.id)));
+}
+
+function serialiseFixtures(fixtures: FloorFixture[]): string {
+  return JSON.stringify([...fixtures].sort((a, b) => a.id.localeCompare(b.id)));
 }
 
 function nextTableNumber(tables: FloorTable[]): string {
@@ -60,22 +76,38 @@ function listNumbers(numbers: string[]): string {
   return `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
 }
 
-export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; initialTables: FloorTable[] }) {
+export function FloorPlanBuilder({
+  venueId,
+  initialTables,
+  initialFixtures,
+}: {
+  venueId: string;
+  initialTables: FloorTable[];
+  initialFixtures: FloorFixture[];
+}) {
   const patternId = useId();
   const svgRef = useRef<SVGSVGElement>(null);
-  const dragRef = useRef<{ id: string; dx: number; dy: number } | null>(null);
+  const dragRef = useRef<{ kind: "table" | "fixture"; id: string; dx: number; dy: number } | null>(null);
 
   const [baseline, setBaseline] = useState(initialTables);
   const [tables, setTables] = useState(initialTables);
+  const [fixtureBaseline, setFixtureBaseline] = useState(initialFixtures);
+  const [fixtures, setFixtures] = useState(initialFixtures);
   const [zone, setZone] = useState<TableZone>("indoor");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  const dirty = useMemo(() => serialise(tables) !== serialise(baseline), [tables, baseline]);
+  const dirty = useMemo(
+    () => serialise(tables) !== serialise(baseline) || serialiseFixtures(fixtures) !== serialiseFixtures(fixtureBaseline),
+    [tables, baseline, fixtures, fixtureBaseline],
+  );
   const selected = tables.find((table) => table.id === selectedId) ?? null;
+  const selectedFixture = fixtures.find((fixture) => fixture.id === selectedFixtureId) ?? null;
   const zoneTables = tables.filter((table) => table.zone === zone);
+  const zoneFixtures = fixtures.filter((fixture) => fixture.zone === zone);
   const overlapping = useMemo(() => overlappingTableIds(tables), [tables]);
   const overlappingNumbers = tables
     .filter((table) => overlapping.has(table.id))
@@ -161,6 +193,47 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
     setSelectedId(null);
   }
 
+  function patchFixture(id: string, changes: Partial<FloorFixture>) {
+    setSavedAt(null);
+    setFixtures((current) => current.map((fixture) => (fixture.id === id ? { ...fixture, ...changes } : fixture)));
+  }
+
+  function addFixture(preset: (typeof FIXTURE_PRESETS)[number]) {
+    const footprint = { shape: "rectangle" as const, width: preset.width, height: preset.height, rotation: 0 };
+    const occupied = [
+      ...zoneTables,
+      ...zoneFixtures.map((fixture) => ({ ...fixture, shape: "rectangle" as const })),
+    ];
+    const spot = findFreeSpot(occupied, footprint);
+    if (!spot) {
+      setError(`There's no free space left in the ${zone} zone. Move something first.`);
+      return;
+    }
+    setError(null);
+    const fixture: FloorFixture = {
+      id: crypto.randomUUID(),
+      venue_id: venueId,
+      kind: preset.kind,
+      pos_x: spot.x,
+      pos_y: spot.y,
+      width: preset.width,
+      height: preset.height,
+      rotation: 0,
+      zone,
+      created_at: new Date().toISOString(),
+    };
+    setSavedAt(null);
+    setFixtures((current) => [...current, fixture]);
+    setSelectedId(null);
+    setSelectedFixtureId(fixture.id);
+  }
+
+  function removeFixture(id: string) {
+    setSavedAt(null);
+    setFixtures((current) => current.filter((fixture) => fixture.id !== id));
+    setSelectedFixtureId(null);
+  }
+
   function setShape(table: FloorTable, shape: Shape) {
     const side = Math.min(table.width, table.height);
     patch(table.id, shape === "rectangle" ? { shape, width: Math.max(table.width, side + 60) } : { shape, width: side, height: side });
@@ -180,15 +253,33 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
     if (!point) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { id: table.id, dx: point.x - table.pos_x, dy: point.y - table.pos_y };
+    dragRef.current = { kind: "table", id: table.id, dx: point.x - table.pos_x, dy: point.y - table.pos_y };
+    setSelectedFixtureId(null);
     setSelectedId(table.id);
   }
 
-  function onTablePointerMove(event: PointerEvent<SVGGElement>) {
+  function onFixturePointerDown(event: PointerEvent<SVGGElement>, fixture: FloorFixture) {
+    const point = canvasPoint(event);
+    if (!point) return;
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { kind: "fixture", id: fixture.id, dx: point.x - fixture.pos_x, dy: point.y - fixture.pos_y };
+    setSelectedId(null);
+    setSelectedFixtureId(fixture.id);
+  }
+
+  function onPointerMove(event: PointerEvent<SVGGElement>) {
     const drag = dragRef.current;
     const point = canvasPoint(event);
     if (!drag || !point) return;
-    patch(drag.id, { pos_x: placeX(point.x - drag.dx), pos_y: placeY(point.y - drag.dy) });
+    if (drag.kind === "table") {
+      patch(drag.id, { pos_x: placeX(point.x - drag.dx), pos_y: placeY(point.y - drag.dy) });
+      return;
+    }
+    const fixture = fixtures.find((item) => item.id === drag.id);
+    if (!fixture) return;
+    const next = placeFixture(fixture, point.x - drag.dx, point.y - drag.dy);
+    patchFixture(drag.id, next);
   }
 
   function onTableKeyDown(event: KeyboardEvent<SVGGElement>, table: FloorTable) {
@@ -206,6 +297,24 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       remove(table.id);
+    }
+  }
+
+  function onFixtureKeyDown(event: KeyboardEvent<SVGGElement>, fixture: FloorFixture) {
+    const step = event.shiftKey ? 50 : GRID;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    if (moves[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = moves[event.key];
+      patchFixture(fixture.id, placeFixture(fixture, fixture.pos_x + dx, fixture.pos_y + dy));
+    } else if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault();
+      removeFixture(fixture.id);
     }
   }
 
@@ -294,9 +403,40 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
         if (upsertError) throw upsertError;
       }
 
-      const fresh = await fetchFloorTables(supabase, venueId);
+      const keptFixtures = new Set(fixtures.map((fixture) => fixture.id));
+      const removedFixtures = fixtureBaseline.filter((fixture) => !keptFixtures.has(fixture.id));
+      if (removedFixtures.length > 0) {
+        const { error: fixtureDeleteError } = await supabase
+          .from("floor_fixtures")
+          .delete()
+          .in("id", removedFixtures.map((fixture) => fixture.id));
+        if (fixtureDeleteError) throw fixtureDeleteError;
+      }
+      if (fixtures.length > 0) {
+        const { error: fixtureError } = await supabase.from("floor_fixtures").upsert(
+          fixtures.map((fixture) => ({
+            id: fixture.id,
+            venue_id: venueId,
+            kind: fixture.kind,
+            pos_x: fixture.pos_x,
+            pos_y: fixture.pos_y,
+            width: fixture.width,
+            height: fixture.height,
+            rotation: fixture.rotation,
+            zone: fixture.zone,
+          })),
+        );
+        if (fixtureError) throw fixtureError;
+      }
+
+      const [fresh, freshFixtures] = await Promise.all([
+        fetchFloorTables(supabase, venueId),
+        fetchFloorFixtures(supabase, venueId),
+      ]);
       setBaseline(fresh);
       setTables(fresh);
+      setFixtureBaseline(freshFixtures);
+      setFixtures(freshFixtures);
       setSavedAt(Date.now());
     } catch (cause) {
       if (cause instanceof TablesInUseError) {
@@ -313,7 +453,9 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
 
   function discard() {
     setTables(baseline);
+    setFixtures(fixtureBaseline);
     setSelectedId(null);
+    setSelectedFixtureId(null);
     setError(null);
   }
 
@@ -321,7 +463,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
     <div>
       <PageHeader
         title="Floor plan"
-        description="Drag tables into place. Guests pick their table from this exact layout."
+        description="Drag tables into place, and mark the TV, bar, door and restroom. Guests pick their table from this layout."
         action={
           <div className="flex items-center gap-2">
             {dirty && (
@@ -362,6 +504,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
               onChange={(next) => {
                 setZone(next);
                 setSelectedId(null);
+                setSelectedFixtureId(null);
               }}
               options={[
                 { value: "indoor", label: `Indoor · ${seats("indoor")} seats` },
@@ -381,6 +524,19 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
                 </button>
               ))}
             </div>
+            <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Add a landmark">
+              {FIXTURE_PRESETS.map((preset) => (
+                <button
+                  key={preset.kind}
+                  type="button"
+                  onClick={() => addFixture(preset)}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800"
+                >
+                  <Plus className="size-4" />
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <svg
@@ -391,9 +547,30 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
             role="application"
             aria-label={`${zone === "indoor" ? "Indoor" : "Outdoor"} floor plan editor`}
             data-testid="floor-editor"
-            onPointerDown={() => setSelectedId(null)}
+            onPointerDown={() => {
+              setSelectedId(null);
+              setSelectedFixtureId(null);
+            }}
           >
             <FloorBackdrop zone={zone} patternId={patternId} x={0} y={0} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} />
+            {zoneFixtures.map((fixture) => (
+              <g
+                key={fixture.id}
+                transform={`translate(${fixture.pos_x} ${fixture.pos_y})`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${FIXTURE_LABEL[fixture.kind]}. Drag or use arrow keys to move.`}
+                aria-pressed={fixture.id === selectedFixtureId}
+                className="cursor-grab outline-none active:cursor-grabbing"
+                onPointerDown={(event) => onFixturePointerDown(event, fixture)}
+                onPointerMove={onPointerMove}
+                onPointerUp={() => (dragRef.current = null)}
+                onPointerCancel={() => (dragRef.current = null)}
+                onKeyDown={(event) => onFixtureKeyDown(event, fixture)}
+              >
+                <FixtureShape fixture={fixture} selected={fixture.id === selectedFixtureId} />
+              </g>
+            ))}
             {zoneTables.map((table) => (
               <g
                 key={table.id}
@@ -405,7 +582,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
                 data-table-number={table.table_number}
                 className={cn("cursor-grab outline-none active:cursor-grabbing", table.id === selectedId && "drop-shadow-md")}
                 onPointerDown={(event) => onTablePointerDown(event, table)}
-                onPointerMove={onTablePointerMove}
+                onPointerMove={onPointerMove}
                 onPointerUp={() => (dragRef.current = null)}
                 onPointerCancel={() => (dragRef.current = null)}
                 onFocus={() => setSelectedId(table.id)}
@@ -415,7 +592,7 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
                 {overlapping.has(table.id) && <OverlapOutline table={table} />}
               </g>
             ))}
-            {zoneTables.length === 0 && (
+            {zoneTables.length === 0 && zoneFixtures.length === 0 && (
               <text x={CANVAS_WIDTH / 2} y={CANVAS_HEIGHT / 2} textAnchor="middle" fontSize={24} fill="#94a3b8">
                 Add your first {zone} table with the buttons above
               </text>
@@ -441,11 +618,22 @@ export function FloorPlanBuilder({ venueId, initialTables }: { venueId: string; 
               onDuplicate={() => duplicate(selected)}
               onRemove={() => remove(selected.id)}
             />
+          ) : selectedFixture ? (
+            <FixtureProperties
+              key={selectedFixture.id}
+              fixture={selectedFixture}
+              onZone={(next) => {
+                patchFixture(selectedFixture.id, { zone: next });
+                setZone(next);
+              }}
+              onRotate={() => patchFixture(selectedFixture.id, { rotation: (selectedFixture.rotation + 90) % 360 })}
+              onRemove={() => removeFixture(selectedFixture.id)}
+            />
           ) : (
             <div className="py-8 text-center">
               <p className="font-semibold text-slate-900">No table selected</p>
               <p className="mt-1 text-sm text-slate-500">
-                Tap a table to edit its ID, seats, shape and zone, or add a new one.
+                Tap a table or a landmark to move it, or add one with the buttons above.
               </p>
             </div>
           )}
@@ -651,6 +839,45 @@ function TableProperties({
           </Button>
         )}
         <Button variant="secondary" className="text-rose-600" aria-label="Remove table" onClick={onRemove}>
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FixtureProperties({
+  fixture,
+  onZone,
+  onRotate,
+  onRemove,
+}: {
+  fixture: FloorFixture;
+  onZone: (zone: TableZone) => void;
+  onRotate: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <h2 className="text-base font-semibold text-slate-900">{FIXTURE_LABEL[fixture.kind]}</h2>
+      <p className="text-sm text-slate-500">Guests see this on the floor. They cannot book it.</p>
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-slate-700">Zone</p>
+        <Segmented<TableZone>
+          label="Zone"
+          value={fixture.zone}
+          onChange={onZone}
+          options={[
+            { value: "indoor", label: "Indoor" },
+            { value: "outdoor", label: "Outdoor" },
+          ]}
+        />
+      </div>
+      <div className="flex gap-2 border-t border-slate-100 pt-4">
+        <Button variant="secondary" block onClick={onRotate}>
+          <RotateCw className="size-4" /> Rotate
+        </Button>
+        <Button variant="secondary" className="text-rose-600" aria-label="Remove landmark" onClick={onRemove}>
           <Trash2 className="size-4" />
         </Button>
       </div>

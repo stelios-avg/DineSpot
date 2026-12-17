@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { MoveHorizontal } from "lucide-react";
-import type { FloorTable, TableZone } from "@/lib/types";
+import type { FloorFixture, FloorTable, TableZone } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { FixtureShape } from "./fixture-shape";
 import { STATUS_PALETTE, TableShape, type TableVisualStatus } from "./table-shape";
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/lib/floor-geometry";
 
@@ -35,15 +36,15 @@ export function FloorBackdrop({ zone, patternId, x, y, width, height }: {
   );
 }
 
-function viewBoxFor(tables: FloorTable[], fit: boolean) {
-  if (!fit || tables.length === 0) return { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT };
+function viewBoxFor(items: { pos_x: number; pos_y: number; width: number; height: number }[], fit: boolean) {
+  if (!fit || items.length === 0) return { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT };
 
   const padding = 55;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const table of tables) {
+  for (const table of items) {
     // Use the diagonal so rotated tables and their chairs always fit.
     const reach = Math.hypot(table.width, table.height) / 2 + 12;
     minX = Math.min(minX, table.pos_x - reach);
@@ -72,6 +73,7 @@ function viewBoxFor(tables: FloorTable[], fit: boolean) {
 
 export type FloorCanvasProps = {
   tables: FloorTable[];
+  fixtures?: FloorFixture[];
   zone: TableZone;
   statusFor: (table: FloorTable) => TableVisualStatus;
   captionFor?: (table: FloorTable) => string | null | undefined;
@@ -90,9 +92,11 @@ export type FloorCanvasProps = {
  * scrolls sideways instead of shrinking tables below a comfortable tap size.
  */
 const MIN_SCALE = 0.7;
+const NO_FIXTURES: FloorFixture[] = [];
 
 export function FloorCanvas({
   tables,
+  fixtures = NO_FIXTURES,
   zone,
   statusFor,
   captionFor,
@@ -105,7 +109,8 @@ export function FloorCanvas({
 }: FloorCanvasProps) {
   const patternId = useId();
   const zoneTables = useMemo(() => tables.filter((table) => table.zone === zone), [tables, zone]);
-  const box = useMemo(() => viewBoxFor(zoneTables, fit), [zoneTables, fit]);
+  const zoneFixtures = useMemo(() => fixtures.filter((fixture) => fixture.zone === zone), [fixtures, zone]);
+  const box = useMemo(() => viewBoxFor([...zoneTables, ...zoneFixtures], fit), [zoneTables, zoneFixtures, fit]);
   const minWidth = Math.round(box.width * MIN_SCALE);
 
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -129,6 +134,11 @@ export function FloorCanvas({
           aria-label={`${zone === "indoor" ? "Indoor" : "Outdoor"} floor plan`}
         >
           <FloorBackdrop zone={zone} patternId={patternId} x={box.x} y={box.y} width={box.width} height={box.height} />
+          {zoneFixtures.map((fixture) => (
+            <g key={fixture.id} transform={`translate(${fixture.pos_x} ${fixture.pos_y})`}>
+              <FixtureShape fixture={fixture} />
+            </g>
+          ))}
           {zoneTables.map((table) => {
             const status = statusFor(table);
             const disabled = isDisabled?.(table) ?? false;
@@ -173,7 +183,7 @@ export function FloorCanvas({
               </g>
             );
           })}
-          {zoneTables.length === 0 && (
+          {zoneTables.length === 0 && zoneFixtures.length === 0 && (
             <text
               x={box.x + box.width / 2}
               y={box.y + box.height / 2}

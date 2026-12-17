@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getMerchantContext } from "@/lib/merchant";
 import { boardWindow } from "@/lib/board";
 import { paymentsMode } from "@/lib/payments/config";
-import { fetchBoardReservations, fetchFloorTables, fetchTransactionsForReservations } from "@/lib/queries";
+import { fetchBoardReservations, fetchFloorFixtures, fetchFloorTables, fetchTransactionsForReservations } from "@/lib/queries";
 import { Skeleton } from "@/components/ui/misc";
 import { LiveBoard } from "@/components/merchant/live-board";
 
@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: "Live floor" };
 async function Board() {
   const { venue, supabase } = await getMerchantContext("/merchant");
   const { from, to } = boardWindow(new Date());
-  const [tables, reservations, account, readers] = await Promise.all([
+  const [tables, fixtures, reservations, account, readers] = await Promise.all([
     fetchFloorTables(supabase, venue.id),
+    fetchFloorFixtures(supabase, venue.id),
     fetchBoardReservations(supabase, venue.id, from, to),
     supabase.rpc("get_venue_account", { p_venue_id: venue.id }),
     supabase.from("venue_terminal_readers").select("*").eq("venue_id", venue.id).order("created_at"),
@@ -29,6 +30,7 @@ async function Board() {
     <LiveBoard
       venue={venue}
       initialTables={tables}
+      initialFixtures={fixtures}
       initialReservations={reservations}
       initialTransactions={transactions}
       initialAccount={account.data[0]}

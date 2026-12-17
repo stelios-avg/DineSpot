@@ -95,6 +95,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"floor_fixtures": {
+                  Row: {
+                    "created_at": string,"height": number,"id": string,"kind": Database["public"]['Enums']["floor_fixture_kind"],"pos_x": number,"pos_y": number,"rotation": number,"venue_id": string,"width": number,"zone": Database["public"]['Enums']["table_zone"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"height": number,"id"?: string,"kind": Database["public"]['Enums']["floor_fixture_kind"],"pos_x": number,"pos_y": number,"rotation"?: number,"venue_id": string,"width": number,"zone"?: Database["public"]['Enums']["table_zone"]
+                  }
+                  Update: {
+                    "created_at"?: string,"height"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["floor_fixture_kind"],"pos_x"?: number,"pos_y"?: number,"rotation"?: number,"venue_id"?: string,"width"?: number,"zone"?: Database["public"]['Enums']["table_zone"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "floor_fixtures_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: false
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"floor_tables": {
                   Row: {
                     "capacity": number,"created_at": string,"height": number,"id": string,"is_active": boolean,"pos_x": number,"pos_y": number,"rotation": number,"shape": Database["public"]['Enums']["table_shape"],"table_number": string,"venue_id": string,"width": number,"zone": Database["public"]['Enums']["table_zone"]
@@ -627,7 +647,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "commission_entry_type": "cash_commission_accrued"|"netted_from_digital_payment"|"monthly_billing_collected","commission_invoice_status": "processing"|"paid"|"failed","payment_method": "in_app"|"tap_to_pay"|"cash","reservation_status": "confirmed"|"seated"|"completed"|"no_show"|"cancelled","table_shape": "round"|"square"|"rectangle","table_zone": "indoor"|"outdoor","transaction_status": "requested"|"processing"|"paid"|"failed"|"cancelled","user_role": "customer"|"merchant"|"super_admin"
+            "commission_entry_type": "cash_commission_accrued"|"netted_from_digital_payment"|"monthly_billing_collected","commission_invoice_status": "processing"|"paid"|"failed","payment_method": "in_app"|"tap_to_pay"|"cash","floor_fixture_kind": "tv"|"bar"|"entrance"|"restroom","reservation_status": "confirmed"|"seated"|"completed"|"no_show"|"cancelled","table_shape": "round"|"square"|"rectangle","table_zone": "indoor"|"outdoor","transaction_status": "requested"|"processing"|"paid"|"failed"|"cancelled","user_role": "customer"|"merchant"|"super_admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -747,7 +767,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "commission_entry_type": ["cash_commission_accrued", "netted_from_digital_payment", "monthly_billing_collected"],"commission_invoice_status": ["processing", "paid", "failed"],"payment_method": ["in_app", "tap_to_pay", "cash"],"reservation_status": ["confirmed", "seated", "completed", "no_show", "cancelled"],"table_shape": ["round", "square", "rectangle"],"table_zone": ["indoor", "outdoor"],"transaction_status": ["requested", "processing", "paid", "failed", "cancelled"],"user_role": ["customer", "merchant", "super_admin"]
+            "commission_entry_type": ["cash_commission_accrued", "netted_from_digital_payment", "monthly_billing_collected"],"commission_invoice_status": ["processing", "paid", "failed"],"floor_fixture_kind": ["tv", "bar", "entrance", "restroom"],"payment_method": ["in_app", "tap_to_pay", "cash"],"reservation_status": ["confirmed", "seated", "completed", "no_show", "cancelled"],"table_shape": ["round", "square", "rectangle"],"table_zone": ["indoor", "outdoor"],"transaction_status": ["requested", "processing", "paid", "failed", "cancelled"],"user_role": ["customer", "merchant", "super_admin"]
           }
         }
 } as const
