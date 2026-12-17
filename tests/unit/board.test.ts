@@ -58,6 +58,7 @@ function transaction(reservationId: string, status: Transaction["status"], creat
     netted_cash_fee: 0,
     processing_fee_passthrough: 0,
     payment_method: "in_app",
+    pay_token: null,
     stripe_payment_intent_id: null,
     status,
     terminal_reader_id: null,

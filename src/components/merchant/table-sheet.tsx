@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { FormError, Input, Label, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Spinner } from "@/components/ui/misc";
+import { GuestPayCode } from "./guest-pay-code";
 
 type PaymentsMode = "stripe" | "simulated" | "disabled";
 
@@ -62,7 +63,13 @@ function GuestSummary({ reservation, venue }: { reservation: BoardReservation; v
     <div className="rounded-2xl bg-slate-50 p-4">
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-base font-semibold text-slate-900">{guestLabel(reservation)}</p>
-        {reservation.is_walk_in ? <Badge tone="slate">Walk-in · 0% commission</Badge> : <Badge tone="blue">App booking</Badge>}
+        {reservation.is_walk_in ? (
+          <Badge tone="slate">Walk-in · 0% commission</Badge>
+        ) : reservation.customer_id ? (
+          <Badge tone="blue">App booking</Badge>
+        ) : (
+          <Badge tone="slate">Guest</Badge>
+        )}
         {noShows > 0 && (
           <Badge tone="amber">
             <UserRoundX className="size-3" /> {noShows} past no-show{noShows === 1 ? "" : "s"}
@@ -391,7 +398,7 @@ function Checkout({
         : amount !== null && amount < 50
           ? "Card payments start at €0.50."
           : null;
-  const inAppBlocker = isWalkIn ? "Walk-ins have no app account." : cardBlocker;
+  const inAppBlocker = cardBlocker;
   const readerBlocker = cardBlocker ?? (readers.length === 0 ? "Add a card reader in Settings first." : null);
 
   const digitalOutcome =
@@ -474,8 +481,8 @@ function Checkout({
           selected={option === "in_app"}
           disabledReason={inAppBlocker}
           icon={<Smartphone className="size-5" />}
-          title="Send bill to guest's app"
-          subtitle="The guest pays on their phone with Apple Pay, Google Pay or a saved card."
+          title="Bill on their phone"
+          subtitle="Show them a code. They pay on their phone, with or without an account."
           outcome={digitalOutcome}
           onSelect={() => setOption("in_app")}
         />
@@ -574,6 +581,7 @@ function WaitingForPayment({
         </div>
         <p className="text-2xl font-semibold text-slate-900 tabular-nums">{formatMoney(bill.bill_amount)}</p>
       </div>
+      {inApp && bill.pay_token ? <GuestPayCode token={bill.pay_token} /> : null}
 
       {bill.failure_reason && (
         <p className="mt-3 text-sm text-rose-700">Last attempt: {bill.failure_reason}</p>

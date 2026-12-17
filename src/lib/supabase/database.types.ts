@@ -197,14 +197,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "bill_amount": number,"created_at": string,"failure_reason": string | null,"id": string,"netted_cash_fee": number,"paid_at": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"platform_fee_2_percent": number,"processing_fee_passthrough": number,"reservation_id": string,"status": Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id": string | null,"terminal_reader_id": string | null,"updated_at": string,"venue_id": string
+                    "bill_amount": number,"created_at": string,"failure_reason": string | null,"id": string,"netted_cash_fee": number,"paid_at": string | null,"pay_token": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"platform_fee_2_percent": number,"processing_fee_passthrough": number,"reservation_id": string,"status": Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id": string | null,"terminal_reader_id": string | null,"updated_at": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_amount": number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"netted_cash_fee"?: number,"paid_at"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"platform_fee_2_percent": number,"processing_fee_passthrough"?: number,"reservation_id": string,"status": Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id"?: string | null,"terminal_reader_id"?: string | null,"updated_at"?: string,"venue_id": string
+                    "bill_amount": number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"netted_cash_fee"?: number,"paid_at"?: string | null,"pay_token"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"platform_fee_2_percent": number,"processing_fee_passthrough"?: number,"reservation_id": string,"status": Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id"?: string | null,"terminal_reader_id"?: string | null,"updated_at"?: string,"venue_id": string
                   }
                   Update: {
-                    "bill_amount"?: number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"netted_cash_fee"?: number,"paid_at"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"platform_fee_2_percent"?: number,"processing_fee_passthrough"?: number,"reservation_id"?: string,"status"?: Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id"?: string | null,"terminal_reader_id"?: string | null,"updated_at"?: string,"venue_id"?: string
+                    "bill_amount"?: number,"created_at"?: string,"failure_reason"?: string | null,"id"?: string,"netted_cash_fee"?: number,"paid_at"?: string | null,"pay_token"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"platform_fee_2_percent"?: number,"processing_fee_passthrough"?: number,"reservation_id"?: string,"status"?: Database["public"]['Enums']["transaction_status"],"stripe_payment_intent_id"?: string | null,"terminal_reader_id"?: string | null,"updated_at"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -358,6 +358,7 @@ isOneToOne: false
 "id": string,
 "netted_cash_fee": number,
 "paid_at": string | null,
+"pay_token": string | null,
 "payment_method": Database["public"]['Enums']["payment_method"],
 "platform_fee_2_percent": number,
 "processing_fee_passthrough": number,
@@ -409,6 +410,7 @@ isOneToOne: false
 "id": string,
 "netted_cash_fee": number,
 "paid_at": string | null,
+"pay_token": string | null,
 "payment_method": Database["public"]['Enums']["payment_method"],
 "platform_fee_2_percent": number,
 "processing_fee_passthrough": number,
@@ -452,6 +454,7 @@ isOneToOne: false
 "id": string,
 "netted_cash_fee": number,
 "paid_at": string | null,
+"pay_token": string | null,
 "payment_method": Database["public"]['Enums']["payment_method"],
 "platform_fee_2_percent": number,
 "processing_fee_passthrough": number,
@@ -506,6 +509,7 @@ isOneToOne: false
 "id": string,
 "netted_cash_fee": number,
 "paid_at": string | null,
+"pay_token": string | null,
 "payment_method": Database["public"]['Enums']["payment_method"],
 "platform_fee_2_percent": number,
 "processing_fee_passthrough": number,
@@ -522,6 +526,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"guest_bill":
+{ Args: { "p_token": string }; Returns: {
+              "bill_amount": number,"status": Database["public"]['Enums']["transaction_status"],"table_number": string,"venue_name": string
+            }[]
+                           },
 "get_my_bills":
 { Args: Record<PropertyKey, never>; Returns: {
               "bill_amount": number,"created_at": string,"failure_reason": string,"paid_at": string,"payment_method": Database["public"]['Enums']["payment_method"],"reservation_id": string,"status": Database["public"]['Enums']["transaction_status"],"transaction_id": string

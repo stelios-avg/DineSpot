@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   admin,
+  anon,
   cleanup,
   createTable,
   createUser,
@@ -206,7 +207,14 @@ describe.skipIf(!available)("checkout and commission ledger", () => {
 
     const walkIn = await merchant.client.rpc("create_walk_in", { p_table_id: tables[1], p_party_size: 2 });
     const walkInBill = await openBill(walkIn.data!.id, 5_000);
-    expect(walkInBill.error?.message).toMatch(/Walk-in guests have no app account/);
+    expect(walkInBill.error).toBeNull();
+    expect(walkInBill.data?.pay_token).toMatch(/^[0-9a-f]{32}$/);
+    const seen = await anon().rpc("guest_bill", { p_token: walkInBill.data!.pay_token! });
+    expect(seen.data?.[0]).toMatchObject({ bill_amount: 5_000, status: "requested" });
+    await admin.rpc("cancel_payment_request", {
+      p_actor_id: merchant.id,
+      p_transaction_id: walkInBill.data!.id,
+    });
     const walkInCard = await openBill(walkIn.data!.id, 5_000, "tap_to_pay");
     expect(walkInCard.data?.platform_fee_2_percent).toBe(0);
     await admin.rpc("finalize_payment", { p_transaction_id: walkInCard.data!.id });
