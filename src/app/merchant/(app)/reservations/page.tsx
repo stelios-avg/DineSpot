@@ -92,7 +92,8 @@ async function DayList({ searchParams }: Pick<PageProps<"/merchant/reservations"
               const paid = reservation.transactions.find((transaction) => transaction.status === "paid");
               const name = reservation.is_walk_in
                 ? reservation.guest_name || "Walk-in"
-                : (reservation.customer?.name ?? "Guest");
+                : (reservation.customer?.name ?? reservation.guest_name ?? "Guest");
+              const phone = reservation.customer?.phone ?? reservation.guest_phone;
               return (
                 <li key={reservation.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                   <p className="w-14 text-base font-semibold text-slate-900 tabular-nums">
@@ -103,7 +104,7 @@ async function DayList({ searchParams }: Pick<PageProps<"/merchant/reservations"
                     <p className="text-sm text-slate-500">
                       {reservation.party_size} {reservation.party_size === 1 ? "guest" : "guests"} · Table{" "}
                       {reservation.table?.table_number ?? "?"}
-                      {reservation.customer?.phone && ` · ${reservation.customer.phone}`}
+                      {phone && ` · ${phone}`}
                     </p>
                     {reservation.notes && <p className="mt-0.5 text-sm text-slate-600">“{reservation.notes}”</p>}
                   </div>

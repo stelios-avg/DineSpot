@@ -24,6 +24,27 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      {process.env.NODE_ENV === "development" && (
+        // Next's dev prerender timer calls performance.measure with a negative end and the error overlay covers the page.
+        <head>
+          <script
+            id="guard-performance-measure"
+            dangerouslySetInnerHTML={{
+              __html: `(function () {
+                var measure = performance.measure.bind(performance);
+                performance.measure = function (name, options) {
+                  try {
+                    return measure(name, options);
+                  } catch (error) {
+                    if (error instanceof TypeError && String(error.message).indexOf("negative time stamp") !== -1) return;
+                    throw error;
+                  }
+                };
+              })();`,
+            }}
+          />
+        </head>
+      )}
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Clock, MapPin, Minus, Plus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -14,9 +13,9 @@ import { addDays, bookingSlots, dateInTz, formatDateLabel, timeInTz, trimSeconds
 import type { FloorFixture, FloorTable, TableAvailability, TableZone, Venue } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FormError, Textarea } from "@/components/ui/field";
+import { FormError, FormNotice, Input, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Segmented } from "@/components/ui/misc";
 import { FloorCanvas, StatusLegend } from "@/components/floor/floor-canvas";
@@ -50,6 +49,9 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<FloorTable | null>(null);
   const [notes, setNotes] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [booked, setBooked] = useState<{ table: string; name: string; phone: string } | null>(null);
   const [booking, setBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
@@ -129,6 +131,16 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
 
   async function confirmBooking() {
     if (!selected || !activeTime) return;
+    const name = guestName.trim();
+    const phone = guestPhone.trim();
+    if (!isSignedIn && name.length < 2) {
+      setBookingError("Enter the name for the booking.");
+      return;
+    }
+    if (!isSignedIn && phone.replace(/\D/g, "").length < 8) {
+      setBookingError("Enter a phone number for the booking.");
+      return;
+    }
     setBooking(true);
     setBookingError(null);
     const { data, error } = await createClient().rpc("book_table", {
@@ -137,6 +149,8 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
       p_time: activeTime,
       p_party_size: party,
       p_notes: notes.trim() || undefined,
+      p_guest_name: isSignedIn ? undefined : name,
+      p_guest_phone: isSignedIn ? undefined : phone,
     });
     if (error) {
       setBooking(false);
@@ -144,7 +158,14 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
       void loadAvailability();
       return;
     }
-    router.push(`/reservations/${data.id}?booked=1`);
+    if (isSignedIn) {
+      router.push(`/reservations/${data.id}?booked=1`);
+      return;
+    }
+    setBooking(false);
+    setBooked({ table: selected.table_number, name, phone });
+    setSelected(null);
+    void loadAvailability();
   }
 
   const dateChoices = [today, addDays(today, 1), addDays(today, 2)];
@@ -302,6 +323,14 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
           </span>
         </div>
 
+        {booked && (
+          <div className="mb-3">
+            <FormNotice tone="success">
+              Table {booked.table} is booked for {booked.name} · {booked.phone}. The restaurant has the booking.
+            </FormNotice>
+          </div>
+        )}
+
         {loadError && (
           <div className="mb-3">
             <FormError message={loadError} />
@@ -368,7 +397,7 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
             </dl>
 
             <p className="rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-200 ring-inset">
-              Free to book — no deposit. When you&apos;re done, the bill arrives here in the app.
+              Free to book — no deposit. {isSignedIn ? "When you're done, the bill arrives here in the app." : "A name and phone number are enough. An account is optional if you want the bill on your phone later."}
             </p>
 
             {selectedStatus !== "available" ? (
@@ -381,8 +410,27 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
                     : "This table has just been taken. Close this and pick another one."
                 }
               />
-            ) : isSignedIn ? (
+            ) : (
               <>
+                {!isSignedIn && (
+                  <>
+                    <Input
+                      placeholder="Your name"
+                      aria-label="Your name"
+                      value={guestName}
+                      onChange={(event) => setGuestName(event.target.value)}
+                      autoComplete="name"
+                    />
+                    <Input
+                      placeholder="Phone number"
+                      aria-label="Phone number"
+                      value={guestPhone}
+                      onChange={(event) => setGuestPhone(event.target.value)}
+                      autoComplete="tel"
+                      inputMode="tel"
+                    />
+                  </>
+                )}
                 <Textarea
                   rows={2}
                   maxLength={300}
@@ -396,13 +444,6 @@ export function VenueBooking({ venue, initialTables, initialFixtures, initialDat
                   Confirm booking
                 </Button>
               </>
-            ) : (
-              <Link
-                href={`/login?next=${encodeURIComponent(`/venues/${venue.id}?${query}`)}`}
-                className={buttonClass({ size: "lg", block: true })}
-              >
-                Sign in to book this table
-              </Link>
             )}
           </div>
         )}
