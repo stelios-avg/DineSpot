@@ -272,6 +272,52 @@ describe.skipIf(!available)("row-level security and privileges", () => {
       expect(stats.data!.some((row) => row.venue_id === venueId)).toBe(true);
     });
 
+    it("deletes a restaurant, its bookings and its login", async () => {
+      const merchant = await createUser("merchant", "Former partner");
+      const disposable = await createVenue(merchant.id);
+      const table = await createTable(disposable.id, "1", 2);
+      const seated = await seatBooking(customer, merchant, table.id, 6, "18:00");
+      const bill = await admin.rpc("create_payment_request", {
+        p_actor_id: merchant.id,
+        p_reservation_id: seated.id,
+        p_bill_amount: 4_000,
+        p_method: "in_app",
+      });
+      expect(bill.error).toBeNull();
+      const invoice = await admin
+        .from("commission_invoices")
+        .insert({
+          venue_id: disposable.id,
+          period_start: "2026-11-01",
+          period_end: "2026-11-30",
+          amount: 200,
+          status: "paid",
+        })
+        .select("id")
+        .single();
+      expect(invoice.error).toBeNull();
+      const ledger = await admin.from("commission_ledger").insert({
+        venue_id: disposable.id,
+        invoice_id: invoice.data!.id,
+        entry_type: "monthly_billing_collected",
+        amount: -200,
+        balance_after: 0,
+      });
+      expect(ledger.error).toBeNull();
+
+      expect((await owner.client.rpc("admin_delete_venue", { p_venue_id: disposable.id })).error?.code).toBe("42501");
+
+      const deleted = await superAdmin.client.rpc("admin_delete_venue", { p_venue_id: disposable.id });
+      expect(deleted.error).toBeNull();
+      expect((await admin.from("venues").select("id").eq("id", disposable.id)).data).toEqual([]);
+      expect((await admin.from("reservations").select("id").eq("id", seated.id)).data).toEqual([]);
+      expect((await admin.from("transactions").select("id").eq("reservation_id", seated.id)).data).toEqual([]);
+      expect((await admin.from("floor_tables").select("id").eq("venue_id", disposable.id)).data).toEqual([]);
+      expect((await admin.from("users").select("id").eq("id", merchant.id)).data).toEqual([]);
+      expect((await admin.auth.admin.getUserById(merchant.id)).data.user).toBeNull();
+      expect((await admin.from("venues").select("id").eq("id", venueId)).data).toHaveLength(1);
+    });
+
     it("can suspend and reactivate a venue", async () => {
       await superAdmin.client.rpc("admin_set_venue_active", { p_venue_id: rivalVenueId, p_is_active: false });
       expect((await anon().from("venues").select("id").eq("id", rivalVenueId)).data).toEqual([]);

@@ -287,6 +287,9 @@ isOneToOne: false
 "admin_regenerate_staff_code":
 { Args: { "p_venue_id": string }; Returns: string
                            },
+"admin_delete_venue":
+{ Args: { "p_venue_id": string }; Returns: undefined
+                           },
 "admin_set_venue_active":
 { Args: { "p_is_active": boolean,"p_venue_id": string }; Returns: undefined
                            },
