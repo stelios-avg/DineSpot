@@ -11,12 +11,13 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/money";
 import {
   fetchBoardReservations,
+  fetchFloorFixtures,
   fetchFloorTables,
   fetchTransactionsForReservations,
   type BoardReservation,
 } from "@/lib/queries";
 import { dateInTz, formatDateLabel, timeInTz } from "@/lib/time";
-import type { FloorTable, TableZone, TerminalReader, Transaction, Venue, VenueAccount } from "@/lib/types";
+import type { FloorFixture, FloorTable, TableZone, TerminalReader, Transaction, Venue, VenueAccount } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/misc";
@@ -26,6 +27,7 @@ import { TableSheet } from "./table-sheet";
 type Props = {
   venue: Venue;
   initialTables: FloorTable[];
+  initialFixtures: FloorFixture[];
   initialReservations: BoardReservation[];
   initialTransactions: Transaction[];
   initialAccount: VenueAccount;
@@ -36,6 +38,7 @@ type Props = {
 export function LiveBoard({
   venue,
   initialTables,
+  initialFixtures,
   initialReservations,
   initialTransactions,
   initialAccount,
@@ -44,6 +47,7 @@ export function LiveBoard({
 }: Props) {
   const now = useNow(20_000);
   const [tables, setTables] = useState(initialTables);
+  const [fixtures, setFixtures] = useState(initialFixtures);
   const [reservations, setReservations] = useState(initialReservations);
   const [transactions, setTransactions] = useState(initialTransactions);
   const [account, setAccount] = useState(initialAccount);
@@ -85,7 +89,15 @@ export function LiveBoard({
   useLiveRefresh(`venue-staff:${venue.id}`, refresh, { pollMs: 30_000 });
   useLiveRefresh(
     `venue:${venue.id}`,
-    async () => setTables(await fetchFloorTables(createClient(), venue.id)),
+    async () => {
+      const supabase = createClient();
+      const [nextTables, nextFixtures] = await Promise.all([
+        fetchFloorTables(supabase, venue.id),
+        fetchFloorFixtures(supabase, venue.id),
+      ]);
+      setTables(nextTables);
+      setFixtures(nextFixtures);
+    },
     { events: ["layout_changed"], pollMs: 0 },
   );
 
@@ -207,7 +219,7 @@ export function LiveBoard({
             />
             <StatusLegend statuses={["available", "reserved", "occupied"]} />
           </div>
-          {tables.length === 0 ? (
+          {tables.length === 0 && fixtures.length === 0 ? (
             <div className="rounded-2xl bg-slate-50 px-6 py-16 text-center">
               <p className="font-semibold text-slate-900">Your floor plan is empty</p>
               <p className="mt-1 text-sm text-slate-500">Add tables so guests can start booking.</p>
@@ -218,6 +230,7 @@ export function LiveBoard({
           ) : (
             <FloorCanvas
               tables={tables}
+              fixtures={fixtures}
               zone={zone}
               statusFor={(table) => states.get(table.id)?.status ?? "neutral"}
               captionFor={captionFor}

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { VENUE_COLUMNS, type FloorTable, type Reservation, type Transaction, type Venue } from "@/lib/types";
+import { VENUE_COLUMNS, type FloorFixture, type FloorTable, type Reservation, type Transaction, type Venue } from "@/lib/types";
 
 /** Queries shared by Server Components (first paint) and Client Components (live refetch). */
 
@@ -18,6 +18,16 @@ export async function fetchFloorTables(client: Client, venueId: string): Promise
     .eq("venue_id", venueId)
     .eq("is_active", true)
     .order("table_number");
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchFloorFixtures(client: Client, venueId: string): Promise<FloorFixture[]> {
+  const { data, error } = await client
+    .from("floor_fixtures")
+    .select("*")
+    .eq("venue_id", venueId)
+    .order("created_at");
   if (error) throw error;
   return data;
 }
