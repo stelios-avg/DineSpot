@@ -11,6 +11,7 @@ import { EmptyState, PageHeader, Skeleton } from "@/components/ui/misc";
 import { PlatformSettingsForm } from "@/components/admin/platform-settings-form";
 import { AddRestaurant } from "@/components/admin/add-restaurant";
 import { StaffCodeCell } from "@/components/admin/staff-code";
+import { DeleteVenueButton } from "@/components/admin/delete-venue";
 import { VenueActiveToggle } from "@/components/admin/venue-active-toggle";
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -218,7 +219,10 @@ async function Dashboard() {
                     <StaffCodeCell venueId={venue.venue_id} code={staffCodes.get(venue.venue_id) ?? "—"} />
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <VenueActiveToggle venueId={venue.venue_id} name={venue.name} isActive={venue.is_active} />
+                    <div className="flex flex-col items-end gap-1">
+                      <VenueActiveToggle venueId={venue.venue_id} name={venue.name} isActive={venue.is_active} />
+                      <DeleteVenueButton venueId={venue.venue_id} name={venue.name} />
+                    </div>
                   </td>
                 </tr>
               ))}

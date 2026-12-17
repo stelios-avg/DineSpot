@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ReservationStatus } from "@/lib/types";
 import { ReservationStatusBadge } from "@/components/customer/reservation-status";
 import { StaffCodeCell } from "@/components/admin/staff-code";
+import { DeleteVenueButton } from "@/components/admin/delete-venue";
 import { VenueActiveToggle } from "@/components/admin/venue-active-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -98,6 +99,7 @@ async function VenueControl({ params }: { params: Promise<{ id: string }> }) {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {venue.is_active ? <Badge tone="green">Listed</Badge> : <Badge tone="red">Suspended</Badge>}
         <VenueActiveToggle venueId={venue.id} name={venue.name} isActive={venue.is_active} />
+        <DeleteVenueButton venueId={venue.id} name={venue.name} redirectTo="/admin" />
         {code ? <StaffCodeCell venueId={venue.id} code={code} /> : null}
       </div>
 
