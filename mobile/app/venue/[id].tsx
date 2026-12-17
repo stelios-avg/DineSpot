@@ -26,6 +26,9 @@ export default function VenueScreen() {
   const [zone, setZone] = useState<"indoor" | "outdoor">("indoor");
   const [selected, setSelected] = useState<FloorTable | null>(null);
   const [notes, setNotes] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [booked, setBooked] = useState<{ table: string; name: string; phone: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [venueName, setVenueName] = useState(params.name ?? "Venue");
@@ -67,17 +70,18 @@ export default function VenueScreen() {
     return status;
   }
 
-  function signInToBook() {
-    const next = `/venue/${params.id}?date=${date}&time=${time}&party=${party}&name=${encodeURIComponent(venueName)}`;
-    router.push({ pathname: "/login", params: { next } });
-  }
-
   async function book() {
-    if (!session) {
-      signInToBook();
+    if (!selected) return;
+    const name = guestName.trim();
+    const phone = guestPhone.trim();
+    if (!session && name.length < 2) {
+      setError("Enter the name for the booking.");
       return;
     }
-    if (!selected) return;
+    if (!session && phone.replace(/\D/g, "").length < 8) {
+      setError("Enter a phone number for the booking.");
+      return;
+    }
     setPending(true);
     setError(null);
     const { data, error: bookError } = await supabase.rpc("book_table", {
@@ -86,6 +90,8 @@ export default function VenueScreen() {
       p_time: `${time}:00`,
       p_party_size: party,
       p_notes: notes.trim() || null,
+      p_guest_name: session ? null : name,
+      p_guest_phone: session ? null : phone,
     });
     setPending(false);
     if (bookError) {
@@ -93,7 +99,13 @@ export default function VenueScreen() {
       return;
     }
     const id = (data as { id?: string } | null)?.id;
-    if (id) router.replace(`/booking/${id}`);
+    if (session && id) {
+      router.replace(`/booking/${id}`);
+      return;
+    }
+    setBooked({ table: selected.table_number, name, phone });
+    setSelected(null);
+    void load();
   }
 
   return (
@@ -155,23 +167,50 @@ export default function VenueScreen() {
           <Text style={{ fontSize: 18, fontWeight: "800", color: theme.ink }}>
             Table {selected.table_number} · seats {selected.capacity}
           </Text>
+          {!session ? (
+            <>
+              <TextInput
+                placeholder="Your name"
+                placeholderTextColor={theme.muted}
+                value={guestName}
+                onChangeText={setGuestName}
+                style={input}
+              />
+              <TextInput
+                placeholder="Phone number"
+                placeholderTextColor={theme.muted}
+                value={guestPhone}
+                onChangeText={setGuestPhone}
+                keyboardType="phone-pad"
+                style={input}
+              />
+            </>
+          ) : null}
           <TextInput
             placeholder="Note for the restaurant (optional)"
             placeholderTextColor={theme.muted}
             value={notes}
             onChangeText={setNotes}
-            style={{ borderWidth: 1, borderColor: theme.line, borderRadius: 12, padding: 12, color: theme.ink }}
+            style={input}
           />
           {error ? <Text style={{ color: theme.red }}>{error}</Text> : null}
           <SmoothPress
-            onPress={() => (session ? void book() : signInToBook())}
+            onPress={() => void book()}
             disabled={pending}
             style={{ backgroundColor: theme.brand, borderRadius: 14, paddingVertical: 14, alignItems: "center" }}
           >
             <Text style={{ color: "white", fontWeight: "700" }}>
-              {pending ? "Booking…" : session ? "Book this table" : "Sign in to book"}
+              {pending ? "Booking…" : "Book this table"}
             </Text>
           </SmoothPress>
+        </View>
+      ) : booked ? (
+        <View style={{ backgroundColor: "#ecfdf5", borderRadius: 18, padding: 16, gap: 6 }}>
+          <Text style={{ fontSize: 18, fontWeight: "800", color: theme.ink }}>Table {booked.table} is booked</Text>
+          <Text style={{ color: theme.ink }}>
+            {booked.name} · {booked.phone}
+          </Text>
+          <Text style={{ color: theme.muted }}>The restaurant has the booking. An account is optional if you want the bill on your phone later.</Text>
         </View>
       ) : (
         <Text style={{ color: theme.muted }}>Tap a green table to book it.</Text>
@@ -180,6 +219,14 @@ export default function VenueScreen() {
     </ScrollView>
   );
 }
+
+const input = {
+  borderWidth: 1,
+  borderColor: theme.line,
+  borderRadius: 12,
+  padding: 12,
+  color: theme.ink,
+};
 
 function Legend({ color, label }: { color: string; label: string }) {
   return (

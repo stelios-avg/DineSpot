@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"reservations": {
                   Row: {
-                    "completed_at": string | null,"created_at": string,"customer_id": string | null,"customer_responded_at": string | null,"customer_verified_visit": boolean | null,"end_time": string,"feedback_comment": string | null,"feedback_rating": number | null,"guest_name": string | null,"id": string,"is_walk_in": boolean,"notes": string | null,"party_size": number,"reservation_time": string,"seated_at": string | null,"status": Database["public"]['Enums']["reservation_status"],"table_id": string,"venue_id": string
+                    "completed_at": string | null,"created_at": string,"customer_id": string | null,"customer_responded_at": string | null,"customer_verified_visit": boolean | null,"end_time": string,"feedback_comment": string | null,"feedback_rating": number | null,"guest_name": string | null,"guest_phone": string | null,"id": string,"is_walk_in": boolean,"notes": string | null,"party_size": number,"reservation_time": string,"seated_at": string | null,"status": Database["public"]['Enums']["reservation_status"],"table_id": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_responded_at"?: string | null,"customer_verified_visit"?: boolean | null,"end_time": string,"feedback_comment"?: string | null,"feedback_rating"?: number | null,"guest_name"?: string | null,"id"?: string,"is_walk_in"?: boolean,"notes"?: string | null,"party_size": number,"reservation_time": string,"seated_at"?: string | null,"status"?: Database["public"]['Enums']["reservation_status"],"table_id": string,"venue_id": string
+                    "completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_responded_at"?: string | null,"customer_verified_visit"?: boolean | null,"end_time": string,"feedback_comment"?: string | null,"feedback_rating"?: number | null,"guest_name"?: string | null,"guest_phone"?: string | null,"id"?: string,"is_walk_in"?: boolean,"notes"?: string | null,"party_size": number,"reservation_time": string,"seated_at"?: string | null,"status"?: Database["public"]['Enums']["reservation_status"],"table_id": string,"venue_id": string
                   }
                   Update: {
-                    "completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_responded_at"?: string | null,"customer_verified_visit"?: boolean | null,"end_time"?: string,"feedback_comment"?: string | null,"feedback_rating"?: number | null,"guest_name"?: string | null,"id"?: string,"is_walk_in"?: boolean,"notes"?: string | null,"party_size"?: number,"reservation_time"?: string,"seated_at"?: string | null,"status"?: Database["public"]['Enums']["reservation_status"],"table_id"?: string,"venue_id"?: string
+                    "completed_at"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_responded_at"?: string | null,"customer_verified_visit"?: boolean | null,"end_time"?: string,"feedback_comment"?: string | null,"feedback_rating"?: number | null,"guest_name"?: string | null,"guest_phone"?: string | null,"id"?: string,"is_walk_in"?: boolean,"notes"?: string | null,"party_size"?: number,"reservation_time"?: string,"seated_at"?: string | null,"status"?: Database["public"]['Enums']["reservation_status"],"table_id"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
@@ -301,7 +301,7 @@ isOneToOne: false
             }[]
                            },
 "book_table":
-{ Args: { "p_date": string,"p_notes"?: string,"p_party_size": number,"p_table_id": string,"p_time": string }; Returns: {
+{ Args: { "p_date": string,"p_guest_name"?: string,"p_guest_phone"?: string,"p_notes"?: string,"p_party_size": number,"p_table_id": string,"p_time": string }; Returns: {
               "completed_at": string | null,
 "created_at": string,
 "customer_id": string | null,
@@ -310,7 +310,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,
@@ -361,7 +361,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,
@@ -455,7 +455,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,
@@ -524,7 +524,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,
@@ -562,7 +562,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,
@@ -608,7 +608,7 @@ isOneToOne: false
 "end_time": string,
 "feedback_comment": string | null,
 "feedback_rating": number | null,
-"guest_name": string | null,
+"guest_name": string | null,"guest_phone": string | null,
 "id": string,
 "is_walk_in": boolean,
 "notes": string | null,

@@ -90,14 +90,31 @@ describe.skipIf(!available)("booking", () => {
     expect((await book(bob, tableB, "15:00", 2, -1)).error?.message).toMatch(/already passed/);
   });
 
-  it("requires an account", async () => {
-    const { error } = await anon().rpc("book_table", {
-      p_table_id: tableA,
-      p_date: futureDate(3),
-      p_time: "19:00",
+  it("books a table for a guest who only leaves a name and a phone number", async () => {
+    const missing = await anon().rpc("book_table", {
+      p_table_id: tableB,
+      p_date: futureDate(9),
+      p_time: "18:00",
       p_party_size: 2,
     });
-    expect(error).not.toBeNull();
+    expect(missing.error?.message).toMatch(/name for the booking/);
+
+    const booked = await anon().rpc("book_table", {
+      p_table_id: tableB,
+      p_date: futureDate(9),
+      p_time: "18:00",
+      p_party_size: 2,
+      p_guest_name: "Nikos",
+      p_guest_phone: "+357 99 111222",
+    });
+    expect(booked.error).toBeNull();
+    expect(booked.data).toMatchObject({
+      customer_id: null,
+      guest_name: "Nikos",
+      guest_phone: "+357 99 111222",
+      party_size: 2,
+      status: "confirmed",
+    });
   });
 
   it("frees the table when the guest cancels, and only the guest or venue can cancel", async () => {

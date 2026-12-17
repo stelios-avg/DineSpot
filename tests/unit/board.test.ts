@@ -44,6 +44,7 @@ function reservation(id: string, tableId: string, startIn: number, overrides: Pa
     created_at: at(-1_000),
     customer: { name: "Maria Georgiou", phone: null, no_show_count: 0 },
     ...overrides,
+    guest_phone: overrides.guest_phone ?? null,
   };
 }
 

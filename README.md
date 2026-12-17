@@ -4,8 +4,8 @@ Table reservations with interactive floor plans, a real-time merchant app and a 
 split-payment engine on Stripe Connect.
 
 - **Guests** use the phone app. They browse venues, pick a table on the live floor plan and book
-  for free, without an account. Signing in is only for booking, paying, and seeing their own
-  reservations. When the waiter sends the bill it appears on the guest's phone, and they pay with
+  for free with a name and a phone number. An account is optional: it saves the booking, receives
+  the bill and pays it. When the waiter sends the bill it appears on the guest's phone, and they pay with
   Apple Pay, Google Pay or a saved card. The day after a visit they are asked "How was your visit?",
   which also verifies that they attended.
 - **Restaurants** use the website, not the phone app. Each venue has its own login code. That code
@@ -66,7 +66,7 @@ update public.users set role = 'super_admin' where email = 'you@example.com';
 
 ## Phone app
 
-Guests use the phone app in `mobile/` (Expo). Browsing does not require an account. Signing in is only for booking, paying, and seeing your own reservations.
+Guests use the phone app in `mobile/` (Expo). Browsing does not require an account. A table is booked with a name and a phone number. Signing in saves the booking, receives the bill and shows your reservations.
 
 Restaurants do not use that app. They open the website and enter the code for their venue. The platform owner sees every code on `/admin` and can replace one. A code only opens that restaurant. Install [Expo Go](https://expo.dev/go) on the phone, then from this folder:
 
